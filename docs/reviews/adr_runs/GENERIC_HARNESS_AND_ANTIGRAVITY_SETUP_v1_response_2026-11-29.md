@@ -150,7 +150,7 @@ Falsifier (verify exact replacement doctrine wording in §5.5):
 
 ```
 $ grep -n "Trust boundary\." docs/design/GENERIC_HARNESS_AND_ANTIGRAVITY_SETUP.md
-294:| `config/architecture/ARCHITECTURE.md:180-193` (`**Trust boundary.**`) | Replace `:185-188` with the exact two-channel and residual statement: *"In Claude Code (`CLAUDE_CODE_CHILD_SESSION == '1'`), an agent may start `acf-allow --fingerprint` (or `--revoke`); the plugin's PreToolUse hook makes it prompt (and guards file-tool and shell writes to `~/.acf/approvals.json`), and the user's answer is the approval. Outside `CLAUDE_CODE_CHILD_SESSION == '1'`, `acf-allow` requires an interactive terminal (`sys.stdin.isatty() and sys.stdout.isatty()`) and refuses non-interactive agent subprocesses; on harnesses without the PreToolUse hook, the user runs `acf-allow --fingerprint` in their own terminal, and direct writes to `~/.acf/approvals.json` or PTY allocation are governed by the harness's own sandbox and tool permissions."* Keep `:193` test list (`test_cli_allow.py` already listed). |
+301:| `config/architecture/ARCHITECTURE.md:180-193` (`**Trust boundary.**`) | Replace the single sentence *"An agent may start `acf-allow --fingerprint`; the plugin's PreToolUse hook makes it prompt, and the user's answer is the approval."* inside `:185-186` (preserving *"and files match."* before it and *"The PostToolUse hook also needs `.acf/enabled`; without an approval it runs the built-ins and reports the skipped host rows, and the diff gate refuses."* at `:186-188`) with: *"In Claude Code (`CLAUDE_CODE_CHILD_SESSION == '1'`), an agent may start `acf-allow --fingerprint` (or `--revoke`); the plugin's PreToolUse hook makes it prompt (and guards file-tool and shell writes to `~/.acf/approvals.json`), and the user's answer is the approval. Outside `CLAUDE_CODE_CHILD_SESSION == '1'`, `acf-allow` requires an interactive terminal (`sys.stdin.isatty() and sys.stdout.isatty()`) and refuses non-interactive agent subprocesses; on harnesses without the PreToolUse hook, the user runs `acf-allow --fingerprint` in their own terminal, and direct writes to `~/.acf/approvals.json` or PTY allocation are governed by the harness's own sandbox and tool permissions."* Keep `:193` test list (`test_cli_allow.py` already listed). |
 ```
 
 ### C26 (mandate, REFUTED): false attribution of Approach 2 rejection to `## One owner for host paths`
@@ -432,7 +432,24 @@ $ grep -n "\-\-mode worktree" docs/design/GENERIC_HARNESS_AND_ANTIGRAVITY_SETUP.
 | Absorption (`_PACK_ROOT` private import in `/acf-setup` Step 4) | Removed `_PACK_ROOT` import; Step 4 runs `npm ci --prefix "<acf-checkout>/plugins/arch-compliance/detectors/typescript"` directly inside the Step 4 item 1 checkout. |
 | Advisory (`build-plugins.md:542` dropped qualifying clause on `hooks/hooks.json`) | §3 Decision 1 quotes the full sentence including `"when their Antigravity equivalents (rules/, hooks.json, and skills/) are configured at the plugin root"` alongside `antigravity_probe.out:29-32`. |
 | Advisory (sandbox hides user-profile `acf` checkout / venv / worktree common dir, and hidden store reports `MISSING` rather than prompting) | §1.1 item 4, §5.4 Step 7, and §7 row 2 state both facts explicitly (`approval.py:114-115`, `sandbox.md:111`). |
-| Unstated mandate (`## High-frequency misses`) | Added `## High-frequency misses` (`:341-352`) to Governing mandates (`:25`). |
+| Unstated mandate (`## High-frequency misses`) | Added `## High-frequency misses` (`:341-352`) to Governing mandates (`:17`). |
+
+## Delta pre-flight
+
+One read-only subagent ran the `refuter` and `sweeper` lenses blind to `docs/reviews/` over ten delta claims (`D1`–`D10`). It writes no ledger row.
+
+| Claim | Verdict | Fix folded into v2 |
+| --- | --- | --- |
+| `D1` `cli_allow` non-TTY root cause | `SURVIVED` | None. |
+| `D2` `agy plugin import claude` hook conversion | `SURVIVED` | Widened `posttooluse_gate.py:177-185` citation to `:177-188` (`return 2` is on `:188`). |
+| `D3` `agy plugin validate` & 7-skill dispatch state | `SURVIVED` | Clarified `architecture-review/SKILL.md:118` writes `dispatching-parallel-agents` without `superpowers:`. |
+| `D4` `--base` + `--mode staged` + `--mode worktree` + `git status --porcelain` | `SURVIVED` | Tightened untracked wording (`git add` / `git add -N` so new source files enter `git diff`). |
+| `D5` `cli_allow` AST caller census & `_REAL_INTERACTIVE_TERMINAL` | `SURVIVED` | None. |
+| `D6` Disjoint `rules/AGENTS.md` vs `<host>/AGENTS.md` & doctrine ownership | `SURVIVED` | None. |
+| `D7` `APPROVAL_CHANNEL_TEXT` shared by `approval.py` and `posttooluse_gate.py` | `SURVIVED` | None. |
+| `D8` Widened `test_adr_skill_invariants.py` & `test_adr_skill_prose.py` | `SURVIVED` | None. |
+| `D9` §5.5 sweep & `Supersedes:` line ranges | `REFUTED` | `ARCHITECTURE.md:180-193` row narrowed from replacing `:185-188` (which would delete the `PostToolUse` `.acf/enabled` sentence on `:186-188`) to replacing only the approval-channel sentence inside `:185-186`. Fixed `:17` (`:26-43`, `:45-55`) and `:65` (`judge.py:89-100`). |
+| `D10` Live-clone `<INSTALL_PATH>` byte check | `SURVIVED` | Clarified §5.2 item 2, §5.5, and §7 row 4 for both `"path": "<main-clone>/plugins"` (`<entry-path>/arch-compliance`) and `"path": "<main-clone>/plugins/arch-compliance"` (`<entry-path>`). |
 
 ## Sentence-type sweep
 

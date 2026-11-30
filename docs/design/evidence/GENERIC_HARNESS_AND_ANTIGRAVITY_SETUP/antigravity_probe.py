@@ -6,7 +6,7 @@ Run from the repository root (or worktree root), passing the `agy` executable pa
 
 Records in JSON on stdout (redirect to `antigravity_probe.out` with paths scrubbed to `<home>` / `<repo>` / `<tmp>`):
 1. Current process environment (`ANTIGRAVITY_AGENT`, `ANTIGRAVITY_LS_VERSION`) and `sys.stdin/stdout/stderr.isatty()`.
-2. `agy plugin validate --json` and `--strict --json` on a staged copy of `plugins/arch-compliance` carrying the proposed `.antigravity-plugin/plugin.json` and `rules/AGENTS.md`.
+2. `agy plugin validate --json` and `--strict --json` on a staged copy of `plugins/arch-compliance` carrying the proposed `.antigravity-plugin/plugin.json` and a plain-Markdown `rules/AGENTS.md` (< 24,000 bytes).
 3. Headless `agy -p` runs (`--output-format stream-json`):
    - `unsandboxed_gate`: runs a child Python probe recording `isatty()` + `ANTIGRAVITY_AGENT` and runs `acf-check-diff --base main --call-site precommit` against a scratch repo commit containing a bare `except Exception: pass`.
    - `sandbox_tilde_grant`: `--sandbox` with `read_file(~/.acf/approvals.json)`.
