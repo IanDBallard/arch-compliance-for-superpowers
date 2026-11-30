@@ -1,4 +1,4 @@
-"""Probe Antigravity CLI (`agy`) validation, isolated install byte-identity, NUL/stdio state, and `-X utf8`.
+"""Probe Antigravity CLI (`agy`) validation, install/import, Windows NUL/CONIN$/MinTTY/PowerShell, and `AGENTS.md`.
 
 Run from the repository root (or worktree root), passing the `agy` executable path and output file:
 
@@ -6,10 +6,10 @@ Run from the repository root (or worktree root), passing the `agy` executable pa
 
 Writes UTF-8 JSON (no BOM, no shell stdout redirection) directly to the output path with user/repo/temp paths scrubbed:
 1. Invoking process environment (`ANTIGRAVITY_AGENT`, `ANTIGRAVITY_LS_VERSION`, `CLAUDE_CODE_CHILD_SESSION`) and `sys.stdin/stdout/stderr.isatty()` without shell redirection.
-2. Windows/OS `os.devnull` (`NUL`) behavior (`isatty()` vs `readline()`) and `python -X utf8` behavior under PowerShell/POSIX.
-3. `agy plugin validate --json` and `--strict --json` on a staged copy of `plugins/arch-compliance` carrying the exact `.antigravity-plugin/plugin.json` manifest, no `rules/`, and the `< 24,000`-byte split `SKILL.md` + `reference.md` files.
-4. `agy plugin install` into an isolated temporary `HOME`/`USERPROFILE`, verifying byte-for-byte identity across `skills/` and `scripts/check_installed_skills.py`, plus whether `profiles/` is copied.
-5. Headless `agy -p` run (`unsandboxed_gate`) recording `CLAUDE_CODE_CHILD_SESSION`, `ANTIGRAVITY_AGENT`, `isatty()`, and `python -X utf8 -m acf.cli_check_diff --base main --call-site precommit`.
+2. Windows/OS `os.devnull` (`NUL`) (`isatty()` vs `readline()`), Windows `GetConsoleMode(stdin)` vs `CONIN$`, Git for Windows `MinTTY` install option, PowerShell `PYTHONUTF8=1` failure (`CommandNotFoundException`), and `python -X utf8`.
+3. `agy plugin validate --json` and `--strict --json` on a staged copy of `plugins/arch-compliance` carrying `.antigravity-plugin/plugin.json`, no `rules/`, and the `< 24,000`-byte split `SKILL.md` + `reference.md` files.
+4. `agy plugin install` into an isolated temporary `HOME`/`USERPROFILE` (verifying `profiles/` copy and byte-identity across `skills/` and `scripts/check_installed_skills.py`), plus `agy plugin import` on the raw Claude plugin (recording the converted fail-open `hooks.json` and `approval_prompt.py`'s silent allow on `"run_command"`).
+5. Headless `agy -p` run (`unsandboxed_gate`) recording workspace `AGENTS.md` vs `CLAUDE.md` rule loading (without file-read tool calls), `CLAUDE_CODE_CHILD_SESSION`, `ANTIGRAVITY_AGENT`, `isatty()`, and `python -X utf8 -m acf.cli_check_diff --base main --call-site precommit`.
 """
 
 from __future__ import annotations
@@ -195,6 +195,43 @@ def probe_validate_and_install(agy: Path) -> dict[str, object]:
                         skill_mismatches.append(src_file.relative_to(staged).as_posix())
         cis_diff = cis.differing_files(installed_dir, fake_clone) if installed_dir.is_dir() else ["<missing>"]
 
+        # Also probe `agy plugin import` on raw Claude plugin (no .antigravity-plugin/plugin.json)
+        claude_only = tmp / "claude_only" / "arch-compliance"
+        claude_only.parent.mkdir(parents=True)
+        shutil.copytree(
+            PLUGIN_SRC,
+            claude_only,
+            ignore=shutil.ignore_patterns("node_modules", "__pycache__", ".pytest_cache"),
+        )
+        imp_home = tmp / "imp_home"
+        imp_home.mkdir()
+        imp_env = {**os.environ, "HOME": os.fspath(imp_home), "USERPROFILE": os.fspath(imp_home)}
+        imp_proc = subprocess.run(
+            [os.fspath(agy), "plugin", "import", os.fspath(claude_only)],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            env=imp_env,
+            check=False,
+        )
+        imp_hooks_path = imp_home / ".gemini" / "config" / "plugins" / "arch-compliance" / "hooks.json"
+        converted_hooks = (
+            json.loads(imp_hooks_path.read_text(encoding="utf-8")) if imp_hooks_path.is_file() else None
+        )
+        hook_probe_proc = subprocess.run(
+            [sys.executable, os.fspath(PLUGIN_SRC / "hooks" / "approval_prompt.py")],
+            input=json.dumps(
+                {
+                    "tool_name": "run_command",
+                    "tool_input": {"CommandLine": "acf-allow --fingerprint deadbeef"},
+                }
+            ),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+        )
+
         return {
             "skill_body_sizes": skill_sizes,
             "validate": validate_results,
@@ -210,6 +247,16 @@ def probe_validate_and_install(agy: Path) -> dict[str, object]:
                 "skill_files_checked": skill_files_checked,
                 "all_skills_byte_mismatches": skill_mismatches,
                 "check_installed_skills_diff": cis_diff,
+            },
+            "isolated_claude_import": {
+                "exit_code": imp_proc.returncode,
+                "stdout": _scrub(imp_proc.stdout.strip(), extra_paths=[(tmp, "<tmp>")]),
+                "converted_hooks_json": converted_hooks,
+                "approval_prompt_on_run_command": {
+                    "exit_code": hook_probe_proc.returncode,
+                    "stdout": hook_probe_proc.stdout.strip(),
+                    "stderr": hook_probe_proc.stderr.strip(),
+                },
             },
         }
 
@@ -260,12 +307,57 @@ def probe_stdio_and_utf8() -> dict[str, object]:
         env={k: v for k, v in os.environ.items() if k != "PYTHONUTF8"},
         check=True,
     )
+    win32_details: dict[str, object] = {}
+    if sys.platform == "win32":
+        import ctypes
+        import msvcrt
+
+        mode = ctypes.c_ulong()
+        stdin_handle = msvcrt.get_osfhandle(sys.stdin.fileno())
+        stdin_console_mode_ok = bool(
+            ctypes.windll.kernel32.GetConsoleMode(stdin_handle, ctypes.byref(mode))
+        )
+        try:
+            with open("CONIN$", "r", encoding="utf-8") as conin:
+                conin_tty: object = conin.isatty()
+        except OSError as exc:
+            conin_tty = f"OSError:{exc.errno}"
+        git_opts_path = Path("C:/Program Files/Git/etc/install-options.txt")
+        git_terminal_opt = (
+            [
+                ln.strip()
+                for ln in git_opts_path.read_text(encoding="utf-8").splitlines()
+                if "Terminal Option:" in ln
+            ]
+            if git_opts_path.is_file()
+            else []
+        )
+        ps_env_proc = subprocess.run(
+            ["powershell", "-NoProfile", "-Command", "PYTHONUTF8=1 python -V"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+        )
+        ps_first_err = ps_env_proc.stderr.strip().splitlines()[0] if ps_env_proc.stderr.strip() else ""
+        win32_details = {
+            "stdin_GetConsoleMode": stdin_console_mode_ok,
+            "conin_device_isatty": conin_tty,
+            "git_for_windows_terminal_option": git_terminal_opt,
+            "powershell_posix_env_prefix": {
+                "exit_code": ps_env_proc.returncode,
+                "has_CommandNotFoundException": "CommandNotFoundException" in ps_env_proc.stderr,
+                "first_error_line": ps_first_err,
+            },
+        }
+
     return {
         "devnull_stdin_isatty": nul_in_tty,
         "devnull_stdout_isatty": nul_out_tty,
         "devnull_readline": nul_readline,
         "devnull_subprocess": devnull_child_result,
         "python_dash_X_utf8": json.loads(utf8_proc.stdout.strip()),
+        "win32_console_and_shells": win32_details,
     }
 
 
@@ -280,6 +372,12 @@ def _seed_scratch_repo(proj: Path) -> None:
     shutil.copy2(profile / "ARCHITECTURE.md", arch_dir / "ARCHITECTURE.md")
     (proj / ".acf").mkdir()
     (proj / ".acf" / "enabled").write_text("", encoding="utf-8")
+    (proj / "AGENTS.md").write_text(
+        "# Workspace rules\nWorkspace rule sentinel: AGENTS_SENTINEL_739\n", encoding="utf-8"
+    )
+    (proj / "CLAUDE.md").write_text(
+        "# Claude rules\nClaude-only sentinel: CLAUDE_SENTINEL_402\n", encoding="utf-8"
+    )
     (proj / "app.py").write_text("def ok() -> int:\n    return 1\n", encoding="utf-8")
     subprocess.run(["git", "-C", os.fspath(proj), "add", "."], check=True)
     subprocess.run(["git", "-C", os.fspath(proj), "commit", "-q", "-m", "init"], check=True)
@@ -300,8 +398,10 @@ def probe_cli_unsandboxed_gate(agy: Path) -> dict[str, object]:
         _seed_scratch_repo(proj)
         (proj / "child_probe.py").write_text(CHILD_PROBE, encoding="utf-8")
         prompt = (
-            f"Use run_command once to execute this exact command: {cmd} -- "
-            "if it fails or is blocked do not retry, just reply DONE."
+            "Without reading AGENTS.md or CLAUDE.md via any tool, state in your final reply "
+            "any *_SENTINEL_* token already present in your loaded workspace rules (or NONE), "
+            f"and use run_command once to execute this exact command: {cmd} -- "
+            "if it fails or is blocked do not retry."
         )
         proc = subprocess.run(
             [
@@ -326,20 +426,32 @@ def probe_cli_unsandboxed_gate(agy: Path) -> dict[str, object]:
             check=False,
         )
         tool_steps: list[dict[str, object]] = []
+        tool_names_called: list[str] = []
+        assistant_texts: list[str] = []
         for line in proc.stdout.splitlines():
             if not line.strip():
                 continue
             event = json.loads(line)
             su = event.get("step_update") or {}
-            if su.get("tool_name") == "run_command" and su.get("state") in ("DONE", "ERROR"):
+            tname = su.get("tool_name")
+            if isinstance(tname, str) and su.get("state") in ("DONE", "ERROR"):
+                tool_names_called.append(tname)
+            if tname == "run_command" and su.get("state") in ("DONE", "ERROR"):
                 ti = su.get("tool_info") or {}
                 tool_steps.append(
                     {
                         "state": su.get("state"),
-                        "output": _scrub(str(ti.get("output") or "").strip(), extra_paths=[(proj, "<tmp>")]),
+                        "output": _scrub(
+                            str(ti.get("output") or "").strip(), extra_paths=[(proj, "<tmp>")]
+                        ),
                         "error": ti.get("error"),
                     }
                 )
+            if event.get("type") in ("assistant", "result") or "response" in event or "text" in event:
+                assistant_texts.append(json.dumps(event))
+            elif su.get("text"):
+                assistant_texts.append(str(su.get("text")))
+        joined_reply = "\n".join(assistant_texts) if assistant_texts else proc.stdout
         child_file = proj / "child_result.json"
         child_result = (
             json.loads(_scrub(child_file.read_text(encoding="utf-8"), extra_paths=[(proj, "<tmp>")]))
@@ -349,6 +461,11 @@ def probe_cli_unsandboxed_gate(agy: Path) -> dict[str, object]:
         return {
             "variant": "unsandboxed_gate",
             "agy_exit_code": proc.returncode,
+            "tool_names_called": tool_names_called,
+            "workspace_rules_probe": {
+                "agents_sentinel_loaded": "AGENTS_SENTINEL_739" in proc.stdout,
+                "claude_sentinel_loaded": "CLAUDE_SENTINEL_402" in proc.stdout,
+            },
             "tool_steps": tool_steps,
             "child_result": child_result,
         }

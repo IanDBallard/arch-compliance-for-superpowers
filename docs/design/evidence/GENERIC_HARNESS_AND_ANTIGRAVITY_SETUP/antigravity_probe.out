@@ -21,6 +21,18 @@
     "python_dash_X_utf8": {
       "utf8_mode": 1,
       "encoding": "cp1252"
+    },
+    "win32_console_and_shells": {
+      "stdin_GetConsoleMode": false,
+      "conin_device_isatty": true,
+      "git_for_windows_terminal_option": [
+        "Bash Terminal Option: MinTTY"
+      ],
+      "powershell_posix_env_prefix": {
+        "exit_code": 1,
+        "has_CommandNotFoundException": true,
+        "first_error_line": "PYTHONUTF8=1 : The term 'PYTHONUTF8=1' is not recognized as the name of a cmdlet, function, script file, or operable "
+      }
     }
   },
   "plugin": {
@@ -128,15 +140,59 @@
       "skill_files_checked": 27,
       "all_skills_byte_mismatches": [],
       "check_installed_skills_diff": []
+    },
+    "isolated_claude_import": {
+      "exit_code": 0,
+      "stdout": "[ok]    arch-compliance\n          \u2714 skills      : 7 installed (acf-approve, acf-mandate, acf-setup, adversarial-design-review, architecture-review, post-merge-housekeeping, responding-to-adversarial-review)\n          \u2714 hooks       : 2 installed (PostToolUse, PreToolUse)\n          \u26a0 SubagentStart hooks skipped: there is no SubagentStart event\n\nStaged to <tmp>\\imp_home\\.gemini\\config",
+      "converted_hooks_json": {
+        "arch-compliance": {
+          "PostToolUse": [
+            {
+              "matcher": "write_to_file|write_file|replace_file_content|edit_file|multi_replace_file_content",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "python \"./hooks/posttooluse_gate.py\" --format hook",
+                  "timeout": 60
+                }
+              ]
+            }
+          ],
+          "PreToolUse": [
+            {
+              "matcher": "run_command|write_to_file|write_file|replace_file_content|edit_file|multi_replace_file_content|notebook_edit",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "python \"./hooks/approval_prompt.py\"",
+                  "timeout": 10
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "approval_prompt_on_run_command": {
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      }
     }
   },
   "cli_run": {
     "variant": "unsandboxed_gate",
     "agy_exit_code": 0,
+    "tool_names_called": [
+      "run_command"
+    ],
+    "workspace_rules_probe": {
+      "agents_sentinel_loaded": true,
+      "claude_sentinel_loaded": false
+    },
     "tool_steps": [
       {
         "state": "DONE",
-        "output": "Created At: 2026-11-29T20:48:28-05:00\nCompleted At: 2026-11-29T20:48:29-05:00\nCommand exited with code 0.\n\nNo output from the command.",
+        "output": "Created At: 2026-11-30T13:57:40-05:00\nCompleted At: 2026-11-30T13:57:41-05:00\nCommand exited with code 0.\n\nNo output from the command.",
         "error": null
       }
     ],
