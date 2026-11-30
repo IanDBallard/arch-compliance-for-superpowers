@@ -292,6 +292,7 @@ def _scan_paths(
     from acf.detectors.host import scan_host_ast_file, scan_host_guards
     from acf.detectors.python_pack import scan_python_file
     from acf.detectors.typescript_bridge import scan_typescript_file
+    from acf.engine import source_lines, universal_newlines
     from acf.registry import HOOK_CALL_SITES, TIER1_SUFFIX_LANGUAGES
 
     tree = RepoTree(repo)
@@ -311,8 +312,9 @@ def _scan_paths(
         if lang is None:
             continue
 
-        text = abs_path.read_text(encoding="utf-8")
-        file_lines[rel] = text.splitlines()
+        raw = abs_path.read_bytes().decode("utf-8")
+        text = universal_newlines(raw)
+        file_lines[rel] = source_lines(raw, python=lang == "python")
         if lang == "python":
             findings.extend(scan_python_file(text, rel, added_lines=None))
             for mandate in facade_specs:
