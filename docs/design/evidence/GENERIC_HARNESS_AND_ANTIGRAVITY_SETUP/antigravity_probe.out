@@ -1,0 +1,151 @@
+﻿{
+  "agy_version": "1.4.12",
+  "platform": "win32",
+  "invoking_process": {
+    "ANTIGRAVITY_AGENT": "1",
+    "ANTIGRAVITY_LS_VERSION": "hub-2.35.0",
+    "stdin_tty": false,
+    "stdout_tty": false,
+    "stderr_tty": false
+  },
+  "plugin_validate": {
+    "default": {
+      "exit_code": 0,
+      "report": {
+        "dir": "<tmp>\\arch-compliance",
+        "manifest": ".antigravity-plugin/plugin.json",
+        "name": "arch-compliance",
+        "agentPluginsSpec": false,
+        "components": {
+          "agents": 0,
+          "hooks": 0,
+          "mcpServers": 0,
+          "rules": 1,
+          "sidecars": 0,
+          "skills": 7
+        },
+        "findings": [
+          {
+            "severity": "warning",
+            "file": "hooks/hooks.json",
+            "message": "never loaded: plugin hooks are read only from hooks.json at the plugin root"
+          },
+          {
+            "severity": "warning",
+            "file": "skills/adversarial-design-review/SKILL.md",
+            "message": "the body is 25901 bytes; only the first 24000 are loaded"
+          },
+          {
+            "severity": "warning",
+            "file": "skills/post-merge-housekeeping/SKILL.md",
+            "message": "the body is 28548 bytes; only the first 24000 are loaded"
+          },
+          {
+            "severity": "note",
+            "file": ".antigravity-plugin/plugin.json",
+            "message": "no logo: the plugin shows a generic icon. Add \"logo\": \"assets/logo.svg\" (a .png, .svg, .jpg, .jpeg or .webp file inside the plugin)"
+          }
+        ]
+      },
+      "stderr": ""
+    },
+    "strict": {
+      "exit_code": 1,
+      "report": {
+        "dir": "<tmp>\\arch-compliance",
+        "manifest": ".antigravity-plugin/plugin.json",
+        "name": "arch-compliance",
+        "agentPluginsSpec": false,
+        "components": {
+          "agents": 0,
+          "hooks": 0,
+          "mcpServers": 0,
+          "rules": 1,
+          "sidecars": 0,
+          "skills": 7
+        },
+        "findings": [
+          {
+            "severity": "warning",
+            "file": "hooks/hooks.json",
+            "message": "never loaded: plugin hooks are read only from hooks.json at the plugin root"
+          },
+          {
+            "severity": "warning",
+            "file": "skills/adversarial-design-review/SKILL.md",
+            "message": "the body is 25901 bytes; only the first 24000 are loaded"
+          },
+          {
+            "severity": "warning",
+            "file": "skills/post-merge-housekeeping/SKILL.md",
+            "message": "the body is 28548 bytes; only the first 24000 are loaded"
+          },
+          {
+            "severity": "note",
+            "file": ".antigravity-plugin/plugin.json",
+            "message": "no logo: the plugin shows a generic icon. Add \"logo\": \"assets/logo.svg\" (a .png, .svg, .jpg, .jpeg or .webp file inside the plugin)"
+          }
+        ]
+      },
+      "stderr": "Error: validation failed in strict mode: 3 warnings"
+    }
+  },
+  "cli_runs": [
+    {
+      "variant": "unsandboxed_gate",
+      "agy_exit_code": 0,
+      "tool_steps": [
+        {
+          "state": "DONE",
+          "output": "Command exited with code 0.\n\nNo output from the command.",
+          "error": null
+        }
+      ],
+      "child_result": {
+        "ANTIGRAVITY_AGENT": "1",
+        "stdin_tty": false,
+        "stdout_tty": false,
+        "stderr_tty": false,
+        "gate_returncode": 1,
+        "gate_stdout": "BLOCK fail-loud.bare-except app.py:4 Bare except or broad `except Exception` swallows errors",
+        "gate_stderr": ""
+      }
+    },
+    {
+      "variant": "sandbox_tilde_grant",
+      "agy_exit_code": 0,
+      "tool_steps": [
+        {
+          "state": "DONE",
+          "output": "Command failed to run: sandbox configuration error: readonly ~/.acf/approvals.json: non-absolute file path.\n\nNo output from the command.",
+          "error": null
+        }
+      ],
+      "child_result": null
+    },
+    {
+      "variant": "sandbox_posix_no_drive_grant",
+      "agy_exit_code": 0,
+      "tool_steps": [
+        {
+          "state": "DONE",
+          "output": "Command failed to run: sandbox configuration error: readonly <home_no_drive>/.acf/approvals.json: non-absolute file path.\n\nNo output from the command.",
+          "error": null
+        }
+      ],
+      "child_result": null
+    },
+    {
+      "variant": "sandbox_drive_letter_grant",
+      "agy_exit_code": 0,
+      "tool_steps": [
+        {
+          "state": "DONE",
+          "output": "Command failed to run: connecting to sandbox server: EOF.\n\nNo output from the command.",
+          "error": null
+        }
+      ],
+      "child_result": null
+    }
+  ]
+}
