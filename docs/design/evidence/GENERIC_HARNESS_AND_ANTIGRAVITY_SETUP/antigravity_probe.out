@@ -1,151 +1,154 @@
-﻿{
-  "agy_version": "1.4.12",
+{
+  "agy_version": "1.5.20",
   "platform": "win32",
   "invoking_process": {
     "ANTIGRAVITY_AGENT": "1",
     "ANTIGRAVITY_LS_VERSION": "hub-2.35.0",
+    "CLAUDE_CODE_CHILD_SESSION": null,
     "stdin_tty": false,
     "stdout_tty": false,
     "stderr_tty": false
   },
-  "plugin_validate": {
-    "default": {
-      "exit_code": 0,
-      "report": {
-        "dir": "<tmp>\\arch-compliance",
-        "manifest": ".antigravity-plugin/plugin.json",
-        "name": "arch-compliance",
-        "agentPluginsSpec": false,
-        "components": {
-          "agents": 0,
-          "hooks": 0,
-          "mcpServers": 0,
-          "rules": 1,
-          "sidecars": 0,
-          "skills": 7
-        },
-        "findings": [
-          {
-            "severity": "warning",
-            "file": "hooks/hooks.json",
-            "message": "never loaded: plugin hooks are read only from hooks.json at the plugin root"
-          },
-          {
-            "severity": "warning",
-            "file": "skills/adversarial-design-review/SKILL.md",
-            "message": "the body is 25901 bytes; only the first 24000 are loaded"
-          },
-          {
-            "severity": "warning",
-            "file": "skills/post-merge-housekeeping/SKILL.md",
-            "message": "the body is 28548 bytes; only the first 24000 are loaded"
-          },
-          {
-            "severity": "note",
-            "file": ".antigravity-plugin/plugin.json",
-            "message": "no logo: the plugin shows a generic icon. Add \"logo\": \"assets/logo.svg\" (a .png, .svg, .jpg, .jpeg or .webp file inside the plugin)"
-          }
-        ]
-      },
-      "stderr": ""
+  "stdio_and_utf8": {
+    "devnull_stdin_isatty": true,
+    "devnull_stdout_isatty": true,
+    "devnull_readline": "",
+    "devnull_subprocess": {
+      "stdin_tty": true,
+      "stdout_tty": true,
+      "stdin_readline": ""
     },
-    "strict": {
-      "exit_code": 1,
-      "report": {
-        "dir": "<tmp>\\arch-compliance",
-        "manifest": ".antigravity-plugin/plugin.json",
-        "name": "arch-compliance",
-        "agentPluginsSpec": false,
-        "components": {
-          "agents": 0,
-          "hooks": 0,
-          "mcpServers": 0,
-          "rules": 1,
-          "sidecars": 0,
-          "skills": 7
-        },
-        "findings": [
-          {
-            "severity": "warning",
-            "file": "hooks/hooks.json",
-            "message": "never loaded: plugin hooks are read only from hooks.json at the plugin root"
-          },
-          {
-            "severity": "warning",
-            "file": "skills/adversarial-design-review/SKILL.md",
-            "message": "the body is 25901 bytes; only the first 24000 are loaded"
-          },
-          {
-            "severity": "warning",
-            "file": "skills/post-merge-housekeeping/SKILL.md",
-            "message": "the body is 28548 bytes; only the first 24000 are loaded"
-          },
-          {
-            "severity": "note",
-            "file": ".antigravity-plugin/plugin.json",
-            "message": "no logo: the plugin shows a generic icon. Add \"logo\": \"assets/logo.svg\" (a .png, .svg, .jpg, .jpeg or .webp file inside the plugin)"
-          }
-        ]
-      },
-      "stderr": "Error: validation failed in strict mode: 3 warnings"
+    "python_dash_X_utf8": {
+      "utf8_mode": 1,
+      "encoding": "cp1252"
     }
   },
-  "cli_runs": [
-    {
-      "variant": "unsandboxed_gate",
-      "agy_exit_code": 0,
-      "tool_steps": [
-        {
-          "state": "DONE",
-          "output": "Command exited with code 0.\n\nNo output from the command.",
-          "error": null
-        }
-      ],
-      "child_result": {
-        "ANTIGRAVITY_AGENT": "1",
-        "stdin_tty": false,
-        "stdout_tty": false,
-        "stderr_tty": false,
-        "gate_returncode": 1,
-        "gate_stdout": "BLOCK fail-loud.bare-except app.py:4 Bare except or broad `except Exception` swallows errors",
-        "gate_stderr": ""
+  "plugin": {
+    "skill_body_sizes": {
+      "acf-approve": {
+        "body_lf_bytes": 2152,
+        "body_crlf_bytes": 2182
+      },
+      "acf-mandate": {
+        "body_lf_bytes": 9804,
+        "body_crlf_bytes": 9949
+      },
+      "acf-setup": {
+        "body_lf_bytes": 20300,
+        "body_crlf_bytes": 20617
+      },
+      "adversarial-design-review": {
+        "body_lf_bytes": 21500,
+        "body_crlf_bytes": 21938
+      },
+      "architecture-review": {
+        "body_lf_bytes": 18901,
+        "body_crlf_bytes": 19281
+      },
+      "post-merge-housekeeping": {
+        "body_lf_bytes": 22129,
+        "body_crlf_bytes": 22560
+      },
+      "responding-to-adversarial-review": {
+        "body_lf_bytes": 13726,
+        "body_crlf_bytes": 13970
       }
     },
-    {
-      "variant": "sandbox_tilde_grant",
-      "agy_exit_code": 0,
-      "tool_steps": [
-        {
-          "state": "DONE",
-          "output": "Command failed to run: sandbox configuration error: readonly ~/.acf/approvals.json: non-absolute file path.\n\nNo output from the command.",
-          "error": null
-        }
-      ],
-      "child_result": null
+    "validate": {
+      "default": {
+        "exit_code": 0,
+        "report": {
+          "dir": "<tmp>\\clone\\plugins\\arch-compliance",
+          "manifest": ".antigravity-plugin/plugin.json",
+          "name": "arch-compliance",
+          "agentPluginsSpec": false,
+          "components": {
+            "agents": 0,
+            "hooks": 0,
+            "mcpServers": 0,
+            "rules": 0,
+            "sidecars": 0,
+            "skills": 7
+          },
+          "findings": [
+            {
+              "severity": "warning",
+              "file": "hooks/hooks.json",
+              "message": "never loaded: plugin hooks are read only from hooks.json at the plugin root"
+            },
+            {
+              "severity": "note",
+              "file": ".antigravity-plugin/plugin.json",
+              "message": "no logo: the plugin shows a generic icon. Add \"logo\": \"assets/logo.svg\" (a .png, .svg, .jpg, .jpeg or .webp file inside the plugin)"
+            }
+          ]
+        },
+        "stderr": ""
+      },
+      "strict": {
+        "exit_code": 1,
+        "report": {
+          "dir": "<tmp>\\clone\\plugins\\arch-compliance",
+          "manifest": ".antigravity-plugin/plugin.json",
+          "name": "arch-compliance",
+          "agentPluginsSpec": false,
+          "components": {
+            "agents": 0,
+            "hooks": 0,
+            "mcpServers": 0,
+            "rules": 0,
+            "sidecars": 0,
+            "skills": 7
+          },
+          "findings": [
+            {
+              "severity": "warning",
+              "file": "hooks/hooks.json",
+              "message": "never loaded: plugin hooks are read only from hooks.json at the plugin root"
+            },
+            {
+              "severity": "note",
+              "file": ".antigravity-plugin/plugin.json",
+              "message": "no logo: the plugin shows a generic icon. Add \"logo\": \"assets/logo.svg\" (a .png, .svg, .jpg, .jpeg or .webp file inside the plugin)"
+            }
+          ]
+        },
+        "stderr": "Error: validation failed in strict mode: 1 warning"
+      }
     },
-    {
-      "variant": "sandbox_posix_no_drive_grant",
-      "agy_exit_code": 0,
-      "tool_steps": [
-        {
-          "state": "DONE",
-          "output": "Command failed to run: sandbox configuration error: readonly <home_no_drive>/.acf/approvals.json: non-absolute file path.\n\nNo output from the command.",
-          "error": null
-        }
-      ],
-      "child_result": null
-    },
-    {
-      "variant": "sandbox_drive_letter_grant",
-      "agy_exit_code": 0,
-      "tool_steps": [
-        {
-          "state": "DONE",
-          "output": "Command failed to run: connecting to sandbox server: EOF.\n\nNo output from the command.",
-          "error": null
-        }
-      ],
-      "child_result": null
+    "isolated_install": {
+      "exit_code": 0,
+      "stdout": "[ok]    arch-compliance\n          \u2714 skills      : 7 installed (acf-approve, acf-mandate, acf-setup, adversarial-design-review, architecture-review, post-merge-housekeeping, responding-to-adversarial-review)\n          Installed to <tmp>\\fake_home\\.gemini\\config\\plugins\\arch-compliance",
+      "stderr": "",
+      "installed_dir_exists": true,
+      "profiles_copied": {
+        "react-app": true,
+        "python-service": true
+      },
+      "skill_files_checked": 27,
+      "all_skills_byte_mismatches": [],
+      "check_installed_skills_diff": []
     }
-  ]
+  },
+  "cli_run": {
+    "variant": "unsandboxed_gate",
+    "agy_exit_code": 0,
+    "tool_steps": [
+      {
+        "state": "DONE",
+        "output": "Created At: 2026-11-29T20:48:28-05:00\nCompleted At: 2026-11-29T20:48:29-05:00\nCommand exited with code 0.\n\nNo output from the command.",
+        "error": null
+      }
+    ],
+    "child_result": {
+      "ANTIGRAVITY_AGENT": "1",
+      "CLAUDE_CODE_CHILD_SESSION": null,
+      "stdin_tty": false,
+      "stdout_tty": false,
+      "stderr_tty": false,
+      "gate_returncode": 1,
+      "gate_stdout": "BLOCK fail-loud.bare-except app.py:4 Bare except or broad `except Exception` swallows errors",
+      "gate_stderr": ""
+    }
+  }
 }
