@@ -247,5 +247,28 @@ def test_only_unresolved_citations_are_returned_for_the_hard_fail(REPO):
     assert unresolved == ["scripts/core/no_such_module_ever.py"]
 
 
+@pytest.fixture(scope="module")
+def odd_names(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    root = tmp_path_factory.mktemp("odd_names")
+    empty_config = root / "empty.gitconfig"
+    empty_config.write_text("", encoding="utf-8")
+    repo = root / "host"
+    repo.mkdir()
+    _git(repo, "init", "-q", empty_config=empty_config)
+    _write(repo, "docs/my notes.md")
+    _write(repo, "docs/r\u00e9sum\u00e9.md")
+    _git(repo, "add", "-A", empty_config=empty_config)
+    return repo
+
+
+def test_part_of_a_spaced_file_name_is_not_a_tracked_file(odd_names):
+    assert resolve_citation("notes.md", repo_root=odd_names) == ("unresolved", None)
+
+
+@pytest.mark.parametrize("name", ["my notes.md", "r\u00e9sum\u00e9.md"])
+def test_basename_resolves_to_a_path_git_would_quote_or_a_split_would_cut(odd_names, name):
+    assert resolve_citation(name, repo_root=odd_names) == ("current", f"docs/{name}")
+
+
 def test_drive_relative_is_external(tmp_path):
     assert resolve_citation("C:a/b.py", repo_root=tmp_path, proposed=frozenset())[0] == "external"
