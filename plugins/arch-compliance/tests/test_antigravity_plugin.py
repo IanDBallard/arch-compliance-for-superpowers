@@ -63,18 +63,21 @@ def test_manifest_version_and_metadata_parity() -> None:
     assert cursor["displayName"] == agy["displayName"]
 
 
-def test_cursor_manifest_registers_no_hook_events() -> None:
+def test_cursor_manifest_registers_approval_deny_hooks() -> None:
     data = json.loads(CURSOR_MANIFEST.read_text(encoding="utf-8"))
     hooks = data["hooks"]
     hook_file = PLUGIN_ROOT / "hooks" / "hooks-cursor.json"
-    if isinstance(hooks, str):
-        assert hooks == "./hooks/hooks-cursor.json"
-        payload = json.loads(hook_file.read_text(encoding="utf-8"))
-    else:
-        assert not hook_file.exists()
-        payload = hooks
-    assert payload == {"hooks": {}}
+    assert hooks == "./hooks/hooks-cursor.json"
+    payload = json.loads(hook_file.read_text(encoding="utf-8"))
     assert "version" not in payload
+    events = payload["hooks"]
+    assert "beforeShellExecution" in events
+    assert "preToolUse" in events
+    for entries in events.values():
+        for entry in entries:
+            assert entry.get("failClosed") is True
+            assert "approval_deny_cursor.py" in entry["command"]
+    assert events["preToolUse"][0]["matcher"] == "Shell|Write"
     assert (PLUGIN_ROOT / "hooks" / "hooks.json").is_file()
     assert not (PLUGIN_ROOT / "hooks.json").exists()
     assert not (PLUGIN_ROOT / "plugin.json").exists()

@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "beforeShellExecution": [
+      {
+        "command": "python \"${CURSOR_PLUGIN_ROOT}/hooks/approval_deny_cursor.py\"",
+        "failClosed": true
+      }
+    ],
+    "preToolUse": [
+      {
+        "command": "python \"${CURSOR_PLUGIN_ROOT}/hooks/approval_deny_cursor.py\"",
+        "failClosed": true,
+        "matcher": "Shell|Write"
+      }
+    ]
+  }
+}

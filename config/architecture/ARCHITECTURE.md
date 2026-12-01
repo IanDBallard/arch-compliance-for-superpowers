@@ -190,8 +190,11 @@ approval**, across two channels: (a) in Claude Code, `approval_prompt.py` (regar
 requires `--fingerprint` or `--revoke` under `CLAUDE_CODE_CHILD_SESSION == "1"`; and (b)
 outside `CLAUDE_CODE_CHILD_SESSION == "1"`, `cli_allow.py` flushes `stdout` and requires
 the user to type the confirmation token (`<fingerprint[:8]>` or `revoke`) on `sys.stdin`,
-blocking unconfirmed `EOF` / `NUL` / empty-pipe calls, while paths outside
-`approval_prompt.py` (such as piped stdin, interactive task input,
+blocking unconfirmed `EOF` / `NUL` / empty-pipe calls. On Cursor, `approval_deny_cursor.py`
+(registered from `hooks/hooks-cursor.json`) is a fail-closed deny layer around channel (b)
+for matched Shell/Write approval acts — it is not a third approval meaning and does not
+skip the typed confirmation. Paths outside `approval_prompt.py` and outside matching
+Cursor deny hooks (such as piped stdin, interactive task input,
 `CLAUDE_CODE_CHILD_SESSION=1` env prefixing/inheritance, `HOME` / `USERPROFILE`
 redirection, `--trusted-checkout`, `write_approval` imports, runtime-constructed command
 strings, or direct `~/.acf/approvals.json` writes) are governed by the harness's command
@@ -202,7 +205,7 @@ Committing `.acf/` approves no host code. The wrapping guarantees typed errors, 
 confinement: a host module runs in the gate's process with its privileges.
 `load_mandates` never imports host code. In hook mode, gate failures exit `2`.
 
-No row: enforced by plugins/arch-compliance/tests/test_host_detectors.py, test_builtin_detectors.py, test_registry.py, test_hooks.py, test_diff_cli.py, test_approval.py, test_cli_allow.py, test_approval_prompt.py, test_cli_approval_status.py and test_git_runner.py (which pins G1 to G3, behind the repository key).
+No row: enforced by plugins/arch-compliance/tests/test_host_detectors.py, test_builtin_detectors.py, test_registry.py, test_hooks.py, test_diff_cli.py, test_approval.py, test_cli_allow.py, test_approval_prompt.py, test_approval_deny_cursor.py, test_cli_approval_status.py and test_git_runner.py (which pins G1 to G3, behind the repository key).
 
 ## Declared, never defaulted
 
@@ -357,14 +360,15 @@ plus `${CLAUDE_PLUGIN_ROOT}` when Claude Code caches a separate plugin copy for
 `posttooluse_gate.py`), the `test` job in
 `.github/workflows/ci.yml` (`.[dev]`, for pytest and the TypeScript self-test) and the
 check-diff action (a host's runner, its own virtual environment; spec
-`docs/design/CHECK_DIFF_HOST_WIRING.md` §5); the approval command set, encoded twice: the
-approval hook's `APPROVAL_NEEDLES` and the `permissions.ask` rules `/acf-setup` offers the
-user (the rules live in the user's settings, which the plugin cannot import, so the copy
-stays; `plugins/arch-compliance/tests/test_approval_prompt.py` pins the two); the hooks'
-`sys.path` insert, now in three hooks (follow-up 3 of
-`docs/design/HOST_DETECTOR_APPROVAL_PER_REPOSITORY_AT_THE_PROMPT.md` §9); a second
-"imports only the standard library" check, the AST walk in `test_approval_prompt.py` beside
-the regex in `test_repo_module_imports_only_stdlib`
+`docs/design/CHECK_DIFF_HOST_WIRING.md` §5); the approval command set, encoded twice: `acf.repo.APPROVAL_NEEDLES` (consumed by Claude
+`approval_prompt.py` and Cursor `approval_deny_cursor.py`) and the `permissions.ask` rules
+`/acf-setup` offers the user (the rules live in the user's settings, which the plugin
+cannot import, so the copy stays; `plugins/arch-compliance/tests/test_approval_prompt.py`
+pins the two); the hooks' `sys.path` insert, now in four hooks (follow-up 3 of
+`docs/design/HOST_DETECTOR_APPROVAL_PER_REPOSITORY_AT_THE_PROMPT.md` §9, plus Cursor
+`approval_deny_cursor.py`); a second "imports only the standard library" check, the AST
+walks in `test_approval_prompt.py` and `test_approval_deny_cursor.py` beside the regex in
+`test_repo_module_imports_only_stdlib`
 (`plugins/arch-compliance/tests/test_repo_paths.py:74-78`), which that follow-up folds
 into one helper; and five cross-harness multi-surface copies introduced in v0.3.6 (spec
 `docs/design/GENERIC_HARNESS_AND_ANTIGRAVITY_SETUP.md` §5.5): (1) plugin manifest metadata
@@ -380,9 +384,10 @@ pointer in `constraints_template.md:4` and `<host>/AGENTS.md` bullet 1 written b
 verification pointers across `/acf-setup` Step 8 (`## Local verification` in
 `<host>/config/architecture/ARCHITECTURE.md`), `<host>/AGENTS.md` bullet 3, root
 `AGENTS.md`, `README.md`, and `docs/guides/SUPERPOWERS_COMPLEMENT.md`; and (5) the
-context-specific approval-channel literals in `approval_prompt.py:38` (stdlib + `acf.repo`
-only, `bypassPermissions` hook message) and `cli_allow.py:65-67` (Claude child-session
-missing-`--fingerprint` refusal) beside `acf.approval.APPROVAL_CHANNEL_TEXT` (shared by
+context-specific approval-channel literals in `approval_prompt.py` (Claude ask/deny
+reasons; stdlib + `acf.repo` only), `approval_deny_cursor.py` (Cursor deny messages), and
+`cli_allow.py:65-67` (Claude child-session missing-`--fingerprint` refusal) beside
+`acf.approval.APPROVAL_CHANNEL_TEXT` (shared by
 `approval.py` and `posttooluse_gate.py`). No row: no test enforces this yet.
 
 ## Scoped refactor

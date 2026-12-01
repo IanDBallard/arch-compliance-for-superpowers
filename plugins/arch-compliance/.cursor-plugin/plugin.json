@@ -1,11 +1,13 @@
 {
   "name": "arch-compliance",
   "displayName": "Architecture Compliance Framework",
-  "version": "0.3.7",
+  "version": "0.3.8",
   "description": "Architecture Compliance Framework companion for Superpowers.",
-  "author": { "name": "IanDBallard" },
+  "author": {
+    "name": "IanDBallard"
+  },
   "homepage": "https://github.com/IanDBallard/arch-compliance-for-superpowers",
   "repository": "https://github.com/IanDBallard/arch-compliance-for-superpowers",
   "license": "GPL-3.0-or-later",
-  "hooks": { "hooks": {} }
+  "hooks": "./hooks/hooks-cursor.json"
 }

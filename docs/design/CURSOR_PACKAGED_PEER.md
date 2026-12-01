@@ -1,6 +1,6 @@
 # Cursor as a Packaged Peer on the Unhooked Channel
 
-**Status:** Draft — design approved in session on 2026-12-01.
+**Status:** Draft — design approved in session on 2026-12-01. **Superseded in part** by `docs/design/CURSOR_APPROVAL_HOOKS.md` (v0.3.8): Cursor now ships approval deny hooks (`beforeShellExecution` / `preToolUse`); the empty-hooks non-goal and “adds no approval channel” sentences no longer apply to those two events. Inject / per-edit Tier-1 remain out of scope.
 **Adversarial review:** v3 — 2026-12-01, verification pass over the v2 full run (BLOCKED; all blocking findings precision-class, absorbed and re-measured), user-approved (repo @ 3f3ab0e283cce6b17d2484c2da5fcbf08969093f)
 **Date:** 2026-12-01
 **Spec kinds:** `feature`

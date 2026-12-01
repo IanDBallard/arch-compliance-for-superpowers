@@ -220,7 +220,7 @@ If `CLAUDE_PLUGIN_ROOT` is unset, use the absolute path to `plugins/arch-complia
 
 ### Antigravity, Cursor, and hookless harnesses
 
-No Antigravity or Cursor hooks are shipped; `<host>/AGENTS.md` + `## Local verification`, pre-push, and CI `acf-check-diff` carry enforcement, and host-detector approval runs in the user's own terminal (`acf-approve`). When `~/.acf/approvals.json`, the editable `acf` checkout/venv, or a linked worktree's git common dir sits outside the workspace, run `acf-check-diff` and `acf-approval-status` outside Antigravity's terminal sandbox.
+No Antigravity hooks are shipped. Cursor ships approval **deny** hooks only (`beforeShellExecution` / `preToolUse` → `hooks/approval_deny_cursor.py`); they block agent-side `acf-allow` / `approvals.json` acts and point the user at typed terminal confirmation — they do not inject mandates or run per-edit Tier-1. On Antigravity, Cursor, and other harnesses without Claude `SubagentStart`/`PostToolUse`, `<host>/AGENTS.md` + `## Local verification`, pre-push, and CI `acf-check-diff` carry enforcement; host-detector approval still runs in the user's own terminal (`acf-approve`). When `~/.acf/approvals.json`, the editable `acf` checkout/venv, or a linked worktree's git common dir sits outside the workspace, run `acf-check-diff` and `acf-approval-status` outside Antigravity's terminal sandbox.
 
 ## Step 8 — Print pre-push / CI snippets and `## Local verification`
 
