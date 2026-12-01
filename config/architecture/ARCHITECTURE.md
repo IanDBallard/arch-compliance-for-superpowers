@@ -302,7 +302,8 @@ follow-up 1. No row: no test enforces this yet.
 
 A change to a skill's prose bumps the plugin version in
 `plugins/arch-compliance/.claude-plugin/plugin.json`,
-`plugins/arch-compliance/.antigravity-plugin/plugin.json`, and `pyproject.toml`. Before a
+`plugins/arch-compliance/.antigravity-plugin/plugin.json`,
+`plugins/arch-compliance/.cursor-plugin/plugin.json`, and `pyproject.toml`. Before a
 gate or `post-merge-housekeeping` run, the installed copy of the two gate skills,
 `post-merge-housekeeping` and `architecture-review` is byte-checked against the clone
 (`scripts/check_installed_skills.py <INSTALL_PATH>`):
@@ -321,13 +322,14 @@ gate or `post-merge-housekeeping` run, the installed copy of the two gate skills
   and on mismatch re-point `"path"` in `~/.gemini/config/plugins.json` to the worktree and
   restart (or merge to the main clone first) — never also run `agy plugin install` while
   `plugins.json` registers `arch-compliance`.
+- **Cursor (local folder install):** `<INSTALL_PATH>` is `~/.cursor/plugins/local/arch-compliance`, the directory the probe at `docs/design/evidence/CURSOR_PACKAGED_PEER/probe.md` item 2 recorded. Before a gate or `post-merge-housekeeping` run, byte-check that directory with `scripts/check_installed_skills.py`. That is the rule already stated above: "Before a gate or `post-merge-housekeeping` run, the installed copy of the two gate skills, `post-merge-housekeeping` and `architecture-review` is byte-checked against the clone". On mismatch, replace that directory from the checkout's `plugins/arch-compliance` and restart the session. The script is skipped only when the session's plugin files are the checkout's `plugins/arch-compliance` itself. That is the self-comparison already stated above: "In the registered clone itself, skip `check_installed_skills.py` (self-comparison)". A copied install directory is not that skip.
 
 The check covers those four skill trees only: the Claude hooks run the installed copy's
 `hooks/` and `python/` (`plugins/arch-compliance/hooks/posttooluse_gate.py:22-26`), which
 it does not compare. Source: phase 1d spec risk table (cache drift) and 1d plan Task 8
 step 1. Whoever merges a version bump tags its merge commit on `main` `v<version>`, once
 `main`'s CI run for that commit has passed, and pushes the tag; hosts pin the check-diff
-action to that tag. No row: manifest parity across `pyproject.toml` and the two
+action to that tag. No row: manifest parity across `pyproject.toml` and the three
 `plugin.json` manifests is pinned by `plugins/arch-compliance/tests/test_antigravity_plugin.py`;
 the byte check and post-merge tag duty are process rules.
 
@@ -367,8 +369,9 @@ the regex in `test_repo_module_imports_only_stdlib`
 into one helper; and five cross-harness multi-surface copies introduced in v0.3.6 (spec
 `docs/design/GENERIC_HARNESS_AND_ANTIGRAVITY_SETUP.md` §5.5): (1) plugin manifest metadata
 (`name`, `version`, `description`, `author`, `homepage`, `repository`, `license`) across
-`plugins/arch-compliance/.claude-plugin/plugin.json` and
-`plugins/arch-compliance/.antigravity-plugin/plugin.json`, plus `version` in
+`plugins/arch-compliance/.claude-plugin/plugin.json`,
+`plugins/arch-compliance/.antigravity-plugin/plugin.json`, and
+`plugins/arch-compliance/.cursor-plugin/plugin.json`, plus `version` in
 `pyproject.toml` (separate external loaders; pinned by file-to-file parity in
 `plugins/arch-compliance/tests/test_antigravity_plugin.py`); (2) the host-doctrine-wins
 pointer in `constraints_template.md:4` and `<host>/AGENTS.md` bullet 1 written by
