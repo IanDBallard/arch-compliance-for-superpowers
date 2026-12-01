@@ -1,6 +1,7 @@
 # Cursor as a Packaged Peer on the Unhooked Channel
 
-**Status:** Draft — design approved in session on 2026-12-01. Not adversarially reviewed.
+**Status:** Draft — design approved in session on 2026-12-01.
+**Adversarial review:** v3 — 2026-12-01, verification pass over the v2 full run (BLOCKED; all blocking findings precision-class, absorbed and re-measured), user-approved (repo @ 3f3ab0e283cce6b17d2484c2da5fcbf08969093f)
 **Date:** 2026-12-01
 **Spec kinds:** `feature`
 **Repo:** `IanDBallard/arch-compliance-for-superpowers`, `main` at `634469f` (release 0.3.6).
