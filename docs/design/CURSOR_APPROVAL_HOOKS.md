@@ -1,12 +1,12 @@
 # Cursor Approval Deny Hooks (Approval UX Only)
 
-**Status:** Draft — decisions locked in project plan 2026-12-01 (America/Toronto): 1a / 2b / 3a / 4b / 5c.
+**Status:** Draft v2 — decisions locked in project plan 2026-12-01 (America/Toronto): 1a / 2b / 3a / 4b / 5c. File-tool subjects scan string values in `tool_input` for `STORE_REL.name` instead of asserting unpublished Cursor Write path keys; `preToolUse` matcher is `Shell|Write`.
 **Adversarial review:** pending
 **Date:** 2026-12-01
 **Spec kinds:** `feature`
 **Repo:** `IanDBallard/arch-compliance-for-superpowers`, branch `cursor/cursor-approval-hooks-ac90` off `main` at release `0.3.7`.
 
-**Extends** `docs/design/CURSOR_PACKAGED_PEER.md` (Cursor as packaged peer) and the unhooked channel in `docs/design/GENERIC_HARNESS_AND_ANTIGRAVITY_SETUP.md`. **Supersedes**, for Cursor only, the packaged-peer non-goal that forbids Cursor `preToolUse` / `beforeShellExecution` behavior (`docs/design/CURSOR_PACKAGED_PEER.md:168`). Claude's `hooks/hooks.json` and Antigravity's zero-hook native manifest stay as those specs state. This change does **not** reopen Antigravity option C (`docs/design/GENERIC_HARNESS_AND_ANTIGRAVITY_SETUP.md:110`).
+**Extends** `docs/design/CURSOR_PACKAGED_PEER.md` (Cursor as packaged peer) and the unhooked channel in `docs/design/GENERIC_HARNESS_AND_ANTIGRAVITY_SETUP.md`. **Supersedes**, for Cursor only: packaged-peer Decision 2 empty event map (`docs/design/CURSOR_PACKAGED_PEER.md:50-66`), the §6 non-goal that forbids Cursor `preToolUse` / `beforeShellExecution` (`docs/design/CURSOR_PACKAGED_PEER.md:168`), and the “adds no approval channel” sentence at `docs/design/CURSOR_PACKAGED_PEER.md:9` insofar as Cursor deny hooks are a fail-closed layer around existing channel (b) (not a new approval *meaning*). Claude's `hooks/hooks.json` and Antigravity's zero-hook native manifest stay as those specs state. This change does **not** reopen Antigravity option C (`docs/design/GENERIC_HARNESS_AND_ANTIGRAVITY_SETUP.md:110`).
 
 **Project plan (decisions):** locked table **1a / 2b / 3a / 4b / 5c** (2026-12-01, America/Toronto) in the Project store plan file
 `/cursor/stores/bc-96ea1be0-a0c6-4765-acc6-62909753269e/docs/three-harness-procedural-parity.md` *(external to this repository)*.
@@ -69,11 +69,11 @@ Locked scope (1a): close the **approval-act** gap on Cursor only. Do not add Cur
 3. **Keep typed confirmation (5c).** Do not edit `plugins/arch-compliance/python/acf/cli_allow.py`. Do not add a Cursor child-session env that skips stdin. After a deny, the documented approval path is the existing terminal channel (b) in the trust boundary.
 4. **One needle list in `acf.repo`.** Move `APPROVAL_NEEDLES` from `approval_prompt.py` into `plugins/arch-compliance/python/acf/repo.py` next to `STORE_REL` (stdlib-only module already imported by hooks). Claude `approval_prompt.py` and Cursor `approval_deny_cursor.py` both import that constant. `/acf-setup` `permissions.ask` prose remains a pinned second copy for Claude settings (`test_approval_prompt.py`).
 5. **Cursor script contract.** `approval_deny_cursor.py` imports only the standard library and `acf.repo`. It runs in every repository regardless of `.acf/enabled` (same reason as Claude's approval prompt: the store is per-user). Fast path: if no needle appears in the raw stdin bytes, exit `0` with empty stdout. On a match that is an approval subject, print deny JSON and exit `0`. On parse/match failure after a needle was seen, exit `2` (Cursor treats exit `2` as deny). Each registered hook sets `"failClosed": true`.
-6. **Subject matching.**
+6. **Subject matching.** Cursor's published `preToolUse` schema example documents Shell `tool_input.command` but does **not** publish Write/`Edit` path field names (`/cursor.com/docs/hooks`). Matching therefore uses only published fields plus a key-agnostic file-tool rule:
    - `beforeShellExecution`: subject is top-level `command` (string); match any `APPROVAL_NEEDLES` case-insensitively.
-   - `preToolUse` with `tool_name` in `Shell` (and, if present in the payload, Claude-shaped `Bash`/`PowerShell` for third-party hook compatibility): subject is `tool_input.command`; match any needle.
-   - `preToolUse` with `tool_name` in `Write` (and `Edit` / `MultiEdit` / `NotebookEdit` if those names appear): subject is `tool_input.file_path` or `tool_input.path` or `tool_input.notebook_path`; match `STORE_REL.name` only.
-   - Any other tool: exit `0` (no deny) even if a needle string appears elsewhere in the JSON.
+   - `preToolUse` with `tool_name` equal to `Shell` (and, if present, Claude-shaped `Bash`/`PowerShell` for third-party import compatibility): subject is `tool_input.command` when it is a string; match any needle.
+   - `preToolUse` with `tool_name` equal to `Write` (matcher may also list Claude-shaped `Edit`/`MultiEdit`/`NotebookEdit` for third-party import; Cursor's matcher vocabulary documents `Write`): if `tool_input` is a dict, walk **all string values** recursively (strings only; do not parse nested JSON strings) and deny when any value contains `STORE_REL.name` case-insensitively. Do **not** assert a specific path key name.
+   - Any other `tool_name`: exit `0` (no deny) even if a needle appears elsewhere in the JSON.
 7. **Phase A prose.** Update skills/docs so:
    - Claude: unchanged ask-prompt procedure.
    - Cursor: agent must **not** run `acf-allow`; print the terminal command; hooks deny matching agent Shell/Write attempts as a fail-closed backstop; user types the prefix.
@@ -101,7 +101,7 @@ Locked scope (1a): close the **approval-act** gap on Cursor only. Do not add Cur
       {
         "command": "python \"${CURSOR_PLUGIN_ROOT}/hooks/approval_deny_cursor.py\"",
         "failClosed": true,
-        "matcher": "Shell|Write|Edit|MultiEdit|NotebookEdit"
+        "matcher": "Shell|Write"
       }
     ]
   }
