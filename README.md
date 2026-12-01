@@ -38,6 +38,10 @@ Choose **one** of the two methods below — never register both simultaneously f
 
 Install the `acf` Python package into your `python` environment (`pip install -e ".[dev]"`), then run `/acf-setup` in the host repo. When `~/.acf/approvals.json`, the editable `acf` checkout/venv, or a linked worktree's git common directory sits outside the workspace, run `acf-check-diff` and `acf-approval-status` outside Antigravity's terminal sandbox.
 
+## Install (Cursor)
+
+Install the `acf` package (`pip install -e ".[dev]"`). Load `plugins/arch-compliance` and run `/acf-setup` as the Cursor bullet in `docs/guides/SUPERPOWERS_COMPLEMENT.md` describes. Approve host detectors by running the printed `acf-allow --fingerprint <hex>` in your own terminal and typing the prefix.
+
 ## Install (Generic Agent-Skills harness)
 
 Install `plugins/arch-compliance/skills/` into your harness's skills directory (for example `.agents/plugins/arch-compliance`), install the `acf` Python package (`pip install -e ".[dev]"`), and run `/acf-setup` in the host repo.

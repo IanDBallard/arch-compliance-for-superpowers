@@ -69,3 +69,51 @@ default. If the merged work had no spec-stage review, record `none` and skip
 - Pushing anything to a feature branch after its PR merged
 - A reviewer note containing "follow-up" or "out of scope" that isn't filed anywhere
 
+## PowerShell spelling
+
+Run the block whose heading matches the step. The bash fence stays in `SKILL.md`. `$default_branch` is set by the first block and is the name the later blocks expand. An empty `$default_branch` after that block is the stop in `SKILL.md`: ask the user, never guess `main`. A non-zero checkout does not exit the shell and does not run the pull. The branch-guard case in `SKILL.md` still returns to step 0; these blocks do not add that return. The Worktree prune block replaces only the `git worktree prune && git worktree list` line. Run the other teardown lines as written.
+
+### Default branch
+
+```powershell
+git fetch origin
+$default_branch = git symbolic-ref --short refs/remotes/origin/HEAD 2>$null
+if ($default_branch) { $default_branch = $default_branch -replace '^origin/', '' }
+if (-not $default_branch) {
+  $sym = git ls-remote --symref origin HEAD | Select-String -Pattern '^ref:' | Select-Object -First 1
+  if ($sym) {
+    $fields = -split $sym.Line
+    $default_branch = $fields[1] -replace '^refs/heads/', ''
+  }
+}
+```
+
+### Content presence
+
+```powershell
+gh pr view <N> --json mergedAt,mergeCommit,headRefOid
+$hit = git show "origin/${default_branch}:<path/to/file>" | Select-String -SimpleMatch -Quiet '<line the branch added>'
+if ($hit) { 'PRESENT' } else { 'MISSING' }
+git grep '<symbol the branch added>' "origin/$default_branch" -- <path>
+```
+
+### Stranded-commit head
+
+```powershell
+$head = gh pr view <N> --json headRefOid --jq .headRefOid
+git log --format='%h %cI %s' "${head}..<branch>"
+```
+
+### Worktree prune
+
+```powershell
+git worktree prune
+git worktree list
+```
+
+### Checkout
+
+```powershell
+git -C <main-checkout> checkout $default_branch
+if ($LASTEXITCODE -eq 0) { git -C <main-checkout> pull --ff-only }
+```

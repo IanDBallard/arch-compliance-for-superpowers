@@ -9,6 +9,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 PLUGIN_ROOT = REPO_ROOT / "plugins" / "arch-compliance"
 CLAUDE_MANIFEST = PLUGIN_ROOT / ".claude-plugin" / "plugin.json"
 AGY_MANIFEST = PLUGIN_ROOT / ".antigravity-plugin" / "plugin.json"
+CURSOR_MANIFEST = PLUGIN_ROOT / ".cursor-plugin" / "plugin.json"
 PYPROJECT = REPO_ROOT / "pyproject.toml"
 
 ANTIGRAVITY_V1_SCHEMA_KEYS = frozenset(
@@ -53,7 +54,28 @@ def test_manifest_version_and_metadata_parity() -> None:
     pyproject_ver = tomllib.loads(PYPROJECT.read_text(encoding="utf-8"))["project"]["version"]
     claude = json.loads(CLAUDE_MANIFEST.read_text(encoding="utf-8"))
     agy = json.loads(AGY_MANIFEST.read_text(encoding="utf-8"))
+    cursor = json.loads(CURSOR_MANIFEST.read_text(encoding="utf-8"))
 
-    assert pyproject_ver == claude["version"] == agy["version"]
+    assert pyproject_ver == claude["version"] == agy["version"] == cursor["version"]
     for field in ("name", "author", "homepage", "repository", "license"):
-        assert claude[field] == agy[field], f"metadata mismatch on {field!r}"
+        assert claude[field] == agy[field] == cursor[field], f"metadata mismatch on {field!r}"
+    assert cursor["description"] == claude["description"]
+    assert cursor["displayName"] == agy["displayName"]
+
+
+def test_cursor_manifest_registers_no_hook_events() -> None:
+    data = json.loads(CURSOR_MANIFEST.read_text(encoding="utf-8"))
+    hooks = data["hooks"]
+    hook_file = PLUGIN_ROOT / "hooks" / "hooks-cursor.json"
+    if isinstance(hooks, str):
+        assert hooks == "./hooks/hooks-cursor.json"
+        payload = json.loads(hook_file.read_text(encoding="utf-8"))
+    else:
+        assert not hook_file.exists()
+        payload = hooks
+    assert payload == {"hooks": {}}
+    assert "version" not in payload
+    assert (PLUGIN_ROOT / "hooks" / "hooks.json").is_file()
+    assert not (PLUGIN_ROOT / "hooks.json").exists()
+    assert not (PLUGIN_ROOT / "plugin.json").exists()
+    assert not (REPO_ROOT / ".cursor-plugin" / "marketplace.json").exists()
