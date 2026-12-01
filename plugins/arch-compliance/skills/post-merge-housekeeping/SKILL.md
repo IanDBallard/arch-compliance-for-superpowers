@@ -13,10 +13,8 @@ false-alarm investigation. This checklist is the looking.
 **Core principle: run the discovery checks even though everything *seems* done —
 "found nothing" is a valid result, silence is not.**
 
-**Platform & host declarations.** Steps 1–3 and 3.5–8 use `git` and run anywhere.
-Step 2.5 has a PowerShell branch (Windows developer nodes) and a POSIX branch (Linux,
-macOS, Docker, cloud sessions); run the one that matches the host OS and state which
-you ran. `gh` is not present in every environment; steps 1, 2, and 6 name the
+**Platform & host declarations.** A step with one fence runs that fence in the current shell. A step with a bash fence and a PowerShell fence runs the one that matches the host shell. Default-branch, content-presence, stranded-commit, worktree-prune, and checkout have both spellings; the PowerShell spelling is in `reference.md` under `## PowerShell spelling`. Step 2.5 already has both spellings in this file.
+`gh` is not present in every environment; steps 1, 2, and 6 name the
 fallbacks. Host declarations are read from the `## Post-merge` section of the host's
 doctrine (`acf.repo.ARCH_REL`, or a document it points to): the branch lock, the
 daemon probe, post-merge CI with its post-deploy actions, the tracking target with its
@@ -96,6 +94,8 @@ if [ -z "$default_branch" ]; then
 fi
 ```
 
+When the shell is PowerShell, run the powershell block in `reference.md` under `## PowerShell spelling`. When the shell is bash, run the bash block.
+
 If `$default_branch` is still empty, **STOP and ask the user** — never guess `main`.
 
 Verify the merge and content presence straight off `origin/$default_branch` without
@@ -108,6 +108,8 @@ gh pr view <N> --json mergedAt,mergeCommit,headRefOid
 git show "origin/$default_branch:<path/to/file>" | grep -q '<line the branch added>' && echo PRESENT || echo MISSING
 git grep '<symbol the branch added>' "origin/$default_branch" -- <path>
 ```
+
+When the shell is PowerShell, run the powershell block in `reference.md` under `## PowerShell spelling`. When the shell is bash, run the bash block.
 
 **No `gh` on this host?** Take `mergedAt` and the merge/squash SHA from the commit on
 `origin/$default_branch`:
@@ -148,6 +150,8 @@ never make it `passed`.
 head=$(gh pr view <N> --json headRefOid --jq .headRefOid)   # the commit the forge merged
 git log --format='%h %cI %s' "$head"..<branch>              # read-only; no checkout needed
 ```
+
+When the shell is PowerShell, run the powershell block in `reference.md` under `## PowerShell spelling`. When the shell is bash, run the bash block.
 
 Any commit listed is stranded — it exists nowhere but the branch, unless its content
 reached `origin/$default_branch` some other way (prove that by the commit's **whole**
@@ -236,6 +240,8 @@ git worktree prune && git worktree list
 git branch -a                                  # must show no dead branches
 ```
 
+When the shell is PowerShell, run the powershell block in `reference.md` under `## PowerShell spelling`. When the shell is bash, run the bash block.
+
 **`git fetch --prune` is not optional.** When the forge auto-deletes the branch on
 merge, `git push origin --delete` is a **no-op** — the remote branch is already gone —
 and *nothing* removes the local `remotes/origin/<branch>` ref. `git branch -a` then
@@ -251,6 +257,8 @@ checks, then:
 ```bash
 git -C <main-checkout> checkout "$default_branch" && git -C <main-checkout> pull --ff-only   # NOT -q; you must be able to say what moved
 ```
+
+When the shell is PowerShell, run the powershell block in `reference.md` under `## PowerShell spelling`. When the shell is bash, run the bash block.
 
 Watch for `checkout: moving from <X> to <default_branch>` where `<X>` is not
 `$default_branch` — you have just moved someone's workspace. If a host branch guard
