@@ -378,7 +378,7 @@ verification pointers across `/acf-setup` Step 8 (`## Local verification` in
 `<host>/config/architecture/ARCHITECTURE.md`), `<host>/AGENTS.md` bullet 3, root
 `AGENTS.md`, `README.md`, and `docs/guides/SUPERPOWERS_COMPLEMENT.md`; and (5) the
 context-specific approval-channel literals in `approval_prompt.py:38` (stdlib + `acf.repo`
-only, `bypassPermissions` hook message) and `cli_allow.py:60` (Claude child-session
+only, `bypassPermissions` hook message) and `cli_allow.py:65-67` (Claude child-session
 missing-`--fingerprint` refusal) beside `acf.approval.APPROVAL_CHANNEL_TEXT` (shared by
 `approval.py` and `posttooluse_gate.py`). No row: no test enforces this yet.
 

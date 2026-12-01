@@ -28,7 +28,7 @@ When a skill's default and a rule below conflict, the rule below wins.
     `config/architecture/ARCHITECTURE.md` in implementation and review subagent briefs.
   - Before claiming implementation or branch verification complete, confirm
     `git status --porcelain` is empty (eliminating working-tree vs diff line-shift/deletion
-    drift, `plugins/arch-compliance/skills/acf-setup/SKILL.md:266-267`) and run
+    drift, `plugins/arch-compliance/skills/acf-setup/SKILL.md:279-280`) and run
     `python -X utf8 -m acf.cli_check_diff --repo . --base origin/main --call-site precommit`
     and `python -X utf8 -m acf.cli_check_diff --repo . --base origin/main --call-site ci`
     (during in-progress edits, `--mode worktree` / `--mode staged` give early feedback
