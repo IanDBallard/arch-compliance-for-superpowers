@@ -1,17 +1,17 @@
 # Cursor Approval Deny Hooks (Approval UX Only)
 
 **Status:** Draft v2 — decisions locked in project plan 2026-12-01 (America/Toronto): 1a / 2b / 3a / 4b / 5c. File-tool subjects scan string values in `tool_input` for `STORE_REL.name` instead of asserting unpublished Cursor Write path keys; `preToolUse` matcher is `Shell|Write`.
-**Adversarial review:** pending
+**Adversarial review:** v2 — 2026-12-01, 4 reviewers, CLEARED_WITH_ABSORPTIONS (absorptions folded: GENERIC_HARNESS `:161` Cursor carve-out; §4.5 Write test aligned with string walk; Fail loud / One owner named in governing mandates)
 **Date:** 2026-12-01
 **Spec kinds:** `feature`
 **Repo:** `IanDBallard/arch-compliance-for-superpowers`, branch `cursor/cursor-approval-hooks-ac90` off `main` at release `0.3.7`.
 
-**Extends** `docs/design/CURSOR_PACKAGED_PEER.md` (Cursor as packaged peer) and the unhooked channel in `docs/design/GENERIC_HARNESS_AND_ANTIGRAVITY_SETUP.md`. **Supersedes**, for Cursor only: packaged-peer Decision 2 empty event map (`docs/design/CURSOR_PACKAGED_PEER.md:50-66`), the §6 non-goal that forbids Cursor `preToolUse` / `beforeShellExecution` (`docs/design/CURSOR_PACKAGED_PEER.md:168`), and the “adds no approval channel” sentence at `docs/design/CURSOR_PACKAGED_PEER.md:9` insofar as Cursor deny hooks are a fail-closed layer around existing channel (b) (not a new approval *meaning*). Claude's `hooks/hooks.json` and Antigravity's zero-hook native manifest stay as those specs state. This change does **not** reopen Antigravity option C (`docs/design/GENERIC_HARNESS_AND_ANTIGRAVITY_SETUP.md:110`).
+**Extends** `docs/design/CURSOR_PACKAGED_PEER.md` (Cursor as packaged peer) and the unhooked channel in `docs/design/GENERIC_HARNESS_AND_ANTIGRAVITY_SETUP.md`. **Supersedes**, for Cursor only: packaged-peer Decision 2 empty event map (`docs/design/CURSOR_PACKAGED_PEER.md:50-66`), the §6 non-goal that forbids Cursor `preToolUse` / `beforeShellExecution` (`docs/design/CURSOR_PACKAGED_PEER.md:168`), the “adds no approval channel” sentence at `docs/design/CURSOR_PACKAGED_PEER.md:9` insofar as Cursor deny hooks are a fail-closed layer around existing channel (b) (not a new approval *meaning*), and the residual sentence at `docs/design/GENERIC_HARNESS_AND_ANTIGRAVITY_SETUP.md:161` (“Outside Claude Code, no PreToolUse hook intercepts…”) **for Cursor once deny hooks ship** (Antigravity and other hookless harnesses remain under that residual). Claude's `hooks/hooks.json` and Antigravity's zero-hook native manifest stay as those specs state. This change does **not** reopen Antigravity option C (`docs/design/GENERIC_HARNESS_AND_ANTIGRAVITY_SETUP.md:110`).
 
 **Project plan (decisions):** locked table **1a / 2b / 3a / 4b / 5c** (2026-12-01, America/Toronto) in the Project store plan file
 `/cursor/stores/bc-96ea1be0-a0c6-4765-acc6-62909753269e/docs/three-harness-procedural-parity.md` *(external to this repository)*.
 
-**Governing mandates:** `config/architecture/ARCHITECTURE.md` sections `## Host detectors and call sites` trust boundary (`:180-203`), `## No shims`, `## Release discipline`, `## Prose names no host`, `## No completeness claims`, `## Single point of definition` (approval needles / channel literals), `## Scoped refactor`.
+**Governing mandates:** `config/architecture/ARCHITECTURE.md` sections `## Fail loud`, `## No shims`, `## One owner for host paths`, `## Host detectors and call sites` trust boundary (`:180-203`), `## Release discipline`, `## Prose names no host`, `## No completeness claims`, `## Single point of definition` (approval needles / channel literals), `## Scoped refactor`.
 **No state-machine surface.** `ApprovalState` is unchanged. `cli_allow.py` typed confirmation outside `CLAUDE_CODE_CHILD_SESSION == "1"` is unchanged (decision 5c).
 
 ---
@@ -134,6 +134,7 @@ APPROVAL_NEEDLES = ("acf-allow", "acf.cli_allow", STORE_REL.name)
 - `README.md` Install (Cursor) — one sentence that agent-side approval attempts are denied and the user approves in their terminal with the typed prefix.
 - `docs/guides/SUPERPOWERS_COMPLEMENT.md` — name Cursor deny hooks beside Claude ask hooks where approval channels are summarized; keep Antigravity hookless.
 - `docs/design/CURSOR_PACKAGED_PEER.md` — status note at top: approval deny hooks superseded §6 bullet on empty lifecycle hooks; leave historical decisions otherwise intact.
+- `docs/design/GENERIC_HARNESS_AND_ANTIGRAVITY_SETUP.md` — narrow the §4 residual at `:161` so it no longer claims “no PreToolUse outside Claude” once Cursor deny hooks exist (Antigravity/other hookless unchanged).
 - `config/architecture/ARCHITECTURE.md` — trust boundary + Single point (both hooks share `APPROVAL_NEEDLES`; Cursor deny literals recorded beside Claude ask/deny literals).
 - `plugins/arch-compliance/hooks/approval_prompt.py` — import shared needles; Claude ask/bypass behavior unchanged.
 - `plugins/arch-compliance/hooks/hooks.json` — untouched registration (Claude only).
@@ -142,7 +143,7 @@ APPROVAL_NEEDLES = ("acf-allow", "acf.cli_allow", STORE_REL.name)
 
 ### 4.5 Tests
 
-- `plugins/arch-compliance/tests/test_approval_deny_cursor.py`: silent pass (no needle); deny on `beforeShellExecution` command with `acf-allow`; deny on `preToolUse` Shell; deny on Write to `approvals.json`; pass on Write to unrelated path even if body mentions needle; exit `2` on truncated JSON after needle present; imports only stdlib + `acf.repo` (AST walk parallel to `plugins/arch-compliance/tests/test_approval_prompt.py`).
+- `plugins/arch-compliance/tests/test_approval_deny_cursor.py`: silent pass (no needle); deny on `beforeShellExecution` command with `acf-allow`; deny on `preToolUse` Shell; deny on Write when any `tool_input` string value contains `approvals.json` (path or contents — key-agnostic walk); pass on Write whose string values do not contain `STORE_REL.name`; exit `2` on truncated JSON after needle present; imports only stdlib + `acf.repo` (AST walk parallel to `plugins/arch-compliance/tests/test_approval_prompt.py`).
 - `plugins/arch-compliance/tests/test_approval_prompt.py`: still green after needles move to `acf.repo`; still pins setup `permissions.ask` tokens to `APPROVAL_NEEDLES`.
 - `plugins/arch-compliance/tests/test_antigravity_plugin.py`: Cursor `hooks` is `"./hooks/hooks-cursor.json"`; that file's event map contains `beforeShellExecution` and `preToolUse` with `failClosed: true`; not equal to `{ "hooks": {} }`; Claude `plugins/arch-compliance/hooks/hooks.json` remains; Antigravity root `plugins/arch-compliance/hooks.json` absent.
 
