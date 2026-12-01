@@ -1,13 +1,13 @@
 # arch-compliance-for-superpowers
 
-Architecture Compliance Framework (ACF) companion for [Superpowers](https://github.com/obra/superpowers) on Claude Code. Provides a mandate registry, dual TypeScript/Python compliance gates, LLM judge, and audit trail.
+Architecture Compliance Framework (ACF) companion for [Superpowers](https://github.com/obra/superpowers) across Claude Code, Google Antigravity, and generic `AGENTS.md` / Agent-Skills harnesses. Provides a mandate registry, dual TypeScript/Python compliance gates, LLM judge, and audit trail.
 
 **Full guide:** [docs/guides/SUPERPOWERS_COMPLEMENT.md](docs/guides/SUPERPOWERS_COMPLEMENT.md)
 
 ## Prerequisites
 
-- **Superpowers** installed first (`superpowers@claude-plugins-official` or equivalent). ACF complements Superpowers; it does not replace it.
-- **`python` (3.11+) on PATH** — hooks invoke `python`, not `python3`. On macOS/Linux make sure `python` resolves to Python 3 (venv, conda, pyenv, or `python-is-python3`), with the `acf` package installed into it (see below).
+- **Superpowers** installed first (Claude Code `superpowers@claude-plugins-official`, Antigravity `superpowers@antigravity-plugins-partners` / `agy plugin install https://github.com/obra/superpowers`, or your Agent-Skills equivalent). ACF complements Superpowers; it does not replace it.
+- **`python` (3.11+) on PATH** — hooks and CLI invoke `python`, not `python3`. On macOS/Linux make sure `python` resolves to Python 3 (venv, conda, pyenv, or `python-is-python3`), with the `acf` package installed into it (see below).
 - **Node.js** — only for TypeScript hosts; `/acf-setup` runs `npm ci` in the plugin's `detectors/typescript/` directory.
 
 ## Install (Claude Code)
@@ -17,7 +17,30 @@ Architecture Compliance Framework (ACF) companion for [Superpowers](https://gith
 /plugin install arch-compliance@arch-compliance-for-superpowers
 ```
 
-Then in the **host** repo run `/acf-setup` (writes `config/architecture/` and `.acf/enabled`).
+Then in the **host** repo run `/acf-setup` (writes `config/architecture/`, `<host>/AGENTS.md` pointer, and `.acf/enabled`). Start Claude Code at the repository root (starting in a subdirectory or nested `.worktrees/<branch>` triggers a one-time external-import prompt for `@AGENTS.md`).
+
+## Install (Antigravity)
+
+Choose **one** of the two methods below — never register both simultaneously for `arch-compliance`, and **never** run `agy plugin import` (`agy plugin import claude` or `agy plugin import <path>`), which converts Claude hooks into a fail-open shape:
+
+1. **Live-clone registration (`~/.gemini/config/plugins.json`, absolute paths only):**
+   ```json
+   {
+     "entries": [
+       { "path": "/abs/path/to/arch-compliance-for-superpowers/plugins" }
+     ]
+   }
+   ```
+2. **CLI copy installation (`~/.gemini/config/plugins/arch-compliance`):**
+   ```bash
+   agy plugin install ./plugins/arch-compliance
+   ```
+
+Install the `acf` Python package into your `python` environment (`pip install -e ".[dev]"`), then run `/acf-setup` in the host repo. When `~/.acf/approvals.json`, the editable `acf` checkout/venv, or a linked worktree's git common directory sits outside the workspace, run `acf-check-diff` and `acf-approval-status` outside Antigravity's terminal sandbox.
+
+## Install (Generic Agent-Skills harness)
+
+Install `plugins/arch-compliance/skills/` into your harness's skills directory (for example `.agents/plugins/arch-compliance`), install the `acf` Python package (`pip install -e ".[dev]"`), and run `/acf-setup` in the host repo.
 
 ### Override contract
 
@@ -27,13 +50,13 @@ Superpowers owns workflow shape. This plugin owns mandates, gates, audit, and co
 
 | Skill | Role |
 |---|---|
-| `/acf-setup` | Bootstrap host `config/architecture/`, enable hooks marker, smoke the diff gate |
+| `/acf-setup` | Bootstrap host `config/architecture/` (including `## Local verification`), `<host>/AGENTS.md` pointer, Claude `.acf/enabled` marker, and diff-gate smoke check |
 | `/acf-mandate` | Add / edit / deprecate rows in `mandates.yml` |
-| `/acf-approve` | Approve host detectors for the repository at a Claude Code permission prompt, after a review the agent posts (`acf-approval-status` prints the review without writing) |
-| `/architecture-review` | Faceted audit + optional baseline / drift |
-| `/adversarial-design-review` | Spec-stage adversarial review gate; the host declares `config/architecture/adr.yml` |
-| `/responding-to-adversarial-review` | Answering a blocked adversarial-design-review gate run |
-| `/post-merge-housekeeping` | Post-merge verification, worktree/branch teardown, doc reconciliation, and ADR ledger amendment |
+| `/acf-approve` | Approve host detectors for the repository at a Claude Code permission prompt or in the user's own terminal with typed confirmation (`acf-approval-status` prints the review without writing) |
+| `/architecture-review` | Faceted audit + optional baseline / drift *(Claude Code subagent dispatch in v0.3.6)* |
+| `/adversarial-design-review` | Spec-stage adversarial review gate; the host declares `config/architecture/adr.yml` *(Claude Code subagent dispatch in v0.3.6)* |
+| `/responding-to-adversarial-review` | Answering a blocked adversarial-design-review gate run *(pairs with `/adversarial-design-review`)* |
+| `/post-merge-housekeeping` | Post-merge verification, worktree/branch teardown, doc reconciliation, and ADR ledger amendment *(Claude Code subagent / POSIX `sh` in v0.3.6)* |
 
 ## Environment variables
 
@@ -55,14 +78,16 @@ From this repo root (developers / CI):
 
 ```bash
 pip install -e ".[dev]"
-acf-check-diff --mode staged --call-site precommit        # local: staged or --mode worktree
-acf-check-diff --base origin/main --call-site ci   # the CI scope locally: diff vs merge-base (needs full git history)
+python -X utf8 -m acf.cli_check_diff --mode staged --call-site precommit   # local: staged or --mode worktree
+python -X utf8 -m acf.cli_check_diff --base origin/main --call-site ci     # CI scope locally: diff vs merge-base (needs full git history)
 pytest
 ```
 
+On Windows, `python -X utf8` covers `acf-check-diff` and its Node TypeScript bridge across PowerShell, `cmd.exe`, and POSIX shells; hosts whose custom host detectors spawn child Python processes needing UTF-8 mode must set `PYTHONUTF8=1` in the shell environment.
+
 CI, here and in hosts, runs the check-diff action (`.github/actions/check-diff`), which installs the plugin and runs `acf-check-diff --call-site ci` itself.
 
-`acf-check-diff` scans git-changed `.py` / `.ts` / `.tsx` against the host mandate registry, and host guards see every changed file inside the repository. `--call-site {ci,precommit}` is required: the gates run the active rows whose `call_sites` declare that site. `BLOCK` findings exit non-zero. In CI use `--base` — a fresh checkout has an empty staged/worktree diff. A registry with host rows runs them only after the user has reviewed the detector files and approved them through `acf-approve`, answering a permission prompt (stored in `~/.acf/approvals.json`, one entry per repository), or, for `acf-check-diff`, when the invocation passes `--trusted-checkout`, which CI workflows pass because the workflow file is the opt-in (the check-diff action passes it by default); without either, the diff gate refuses.
+`acf-check-diff` scans git-changed `.py` / `.ts` / `.tsx` against the host mandate registry, and host guards see every changed file inside the repository. `--call-site {ci,precommit}` is required: the gates run the active rows whose `call_sites` declare that site. `BLOCK` findings exit non-zero. In CI use `--base` — a fresh checkout has an empty staged/worktree diff. A registry with host rows runs them only after the user has reviewed the detector files and approved them through `acf-approve`, at a permission prompt the user answers or in the user's own terminal with typed confirmation (stored in `~/.acf/approvals.json`, one entry per repository), or, for `acf-check-diff`, when the invocation passes `--trusted-checkout`, which CI workflows pass because the workflow file is the opt-in (the check-diff action passes it by default); without either, the diff gate refuses.
 
 Portable Python detectors (enable via profile / `/acf-mandate`):
 
@@ -78,7 +103,7 @@ Portable Python detectors (enable via profile / `/acf-mandate`):
 
 The call-sites column is each built-in's contract in `acf.detectors.KNOWN_DETECTORS`; an active row for a built-in must carry that mandate id and declare no Tier-1 site at which its detector does not run. `plugins/arch-compliance/tests/test_builtin_detectors.py` pins this table to that map. A host can also run its own detector: an `ast` or `guard` row whose `detector` is `<path>.py:<callable>` (a file inside the repository), returning `HostHit` values.
 
-The registry drives enforcement: `status: unenforced` rows never gate; `enforced` and `partial` both gate (partial means coverage is incomplete, not advisory-only), and a row gates only at the call sites it declares (a `[ci]`-only row is not reported by the PostToolUse hook or by a `--call-site precommit` run). Severity comes from the registry row. Inline exemptions use only the row's `exemption_tokens` — `# <token>: reason` (Python) or `// <token>: reason` (TypeScript). Detectors emit raw findings; they do not interpret exemption comments.
+The registry drives enforcement: `status: unenforced` rows never gate; `enforced` and `partial` both gate (partial means coverage is incomplete, not advisory-only), and a row gates only at the call sites it declares (a `[ci]`-only row is not reported by the PostToolUse hook in Claude Code or by a `--call-site precommit` run). Severity comes from the registry row. Inline exemptions use only the row's `exemption_tokens` — `# <token>: reason` (Python) or `// <token>: reason` (TypeScript). Detectors emit raw findings; they do not interpret exemption comments.
 
 ### `acf.adr` — the adversarial-design-review gate
 
@@ -103,7 +128,7 @@ The origin host's skill-install tests (which assert its `.claude/` and
 `.cursor/` skill trees are byte-identical) are deliberately not ported: they
 test a property of a host, not of this plugin, and mean nothing here.
 
-## Hooks
+## Hooks (Claude Code)
 
 Plugin `hooks/hooks.json` registers:
 
@@ -112,6 +137,13 @@ Plugin `hooks/hooks.json` registers:
 - **PostToolUse** (`Write|Edit|MultiEdit`) — `posttooluse_gate.py` runs the active rows declaring `hook` or `posttooluse` on edited `.py`/`.ts`/`.tsx` files, and host guards on every edited path inside the repository (edited files outside the repository are not scanned). `BLOCK` findings and gate failures exit 2 so Claude receives them as blocking feedback; `WARN` findings come back as additional context. Host rows run only with an approval (given through `acf-approve`); without one the hook skips them with a notice and runs the built-ins.
 
 The other hooks are a true no-op (exit 0, no third-party imports) until `.acf/enabled` exists; the approval prompt is the exception and guards the per-user store in every repository. With the marker present, a missing `config/architecture/mandates.yml` or missing Python deps fail loud with an actionable message. Committing `.acf/` approves no host code; each person approves through `acf-approve`.
+
+### Upgrading to workflow-generic & Antigravity setup (v0.3.6)
+
+- **Native Antigravity manifest:** `plugins/arch-compliance/.antigravity-plugin/plugin.json` is now shipped alongside `.claude-plugin/plugin.json` (zero Antigravity hooks; never run `agy plugin import`). Choose either live-clone `~/.gemini/config/plugins.json` or `agy plugin install ./plugins/arch-compliance`, never both simultaneously.
+- **Typed terminal confirmation in `acf-allow`:** Outside `CLAUDE_CODE_CHILD_SESSION == "1"`, `acf-allow` flushes `stdout` and requires typing `<fingerprint[:8]>` (or `revoke` for `--revoke`) on `stdin`, failing closed on `EOF` / `NUL` / empty pipes.
+- **Cross-harness workspace pointer:** `/acf-setup` Step 6c writes `<host>/AGENTS.md` (with optional `@AGENTS.md` in `<host>/CLAUDE.md`) and Step 8 offers `## Local verification` in `<host>/config/architecture/ARCHITECTURE.md` for confirmed active call sites.
+- **Bounded skill bodies:** `adversarial-design-review` and `post-merge-housekeeping` extract reference tables into `reference.md` so every `SKILL.md` body stays under `24,000` CRLF bytes.
 
 ### Upgrading to repository-wide, prompt-given approval (v0.3.5)
 
@@ -163,7 +195,7 @@ The other hooks are a true no-op (exit 0, no third-party imports) until `.acf/en
 
 ## Friend success bar
 
-After `/acf-setup` on a React repo: plant a Tier-1 violation → gate fails (`acf-check-diff --call-site precommit`, or the PostToolUse hook); fix it → gate passes — without reading Historic Mansions. Customize with `/acf-mandate`; audit with `/architecture-review`.
+After `/acf-setup` on a React repo: plant a Tier-1 violation → gate fails (`acf-check-diff --call-site precommit`, or the PostToolUse hook in Claude Code); fix it → gate passes — without reading Historic Mansions. Customize with `/acf-mandate`; audit with `/architecture-review`.
 
 ## License
 
