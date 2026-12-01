@@ -16,6 +16,7 @@ def _isolated_home(monkeypatch, tmp_path_factory):
     monkeypatch.setenv("HOME", home)
     monkeypatch.setenv("USERPROFILE", home)
     monkeypatch.delenv("CLAUDE_CODE_CHILD_SESSION", raising=False)
+    monkeypatch.setattr("acf.cli_allow._read_confirmation", lambda expected, prompt: True)
 
 
 @pytest.fixture

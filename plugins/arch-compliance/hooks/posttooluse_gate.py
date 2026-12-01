@@ -132,7 +132,14 @@ def _gate(
         from acf.finding import Severity
         from acf.registry import HOOK_CALL_SITES, load_mandates
 
-        from acf.approval import ApprovalState, approval_rows, check_approval, reason, store_path
+        from acf.approval import (
+            APPROVAL_CHANNEL_TEXT,
+            ApprovalState,
+            approval_rows,
+            check_approval,
+            reason,
+            store_path,
+        )
     except ImportError as exc:
         print(
             "acf: ACF is enabled here but its Python dependencies are missing "
@@ -157,7 +164,7 @@ def _gate(
         notice = (
             f"acf: host detectors not run: {reason(approval.state, store_path())}; "
             f"rows skipped: {ids}. To have them run, follow the acf-approve skill; "
-            "the user approves at a permission prompt. Never approve another way."
+            f"the user approves {APPROVAL_CHANNEL_TEXT}. Never approve another way."
         )
     # NOT_NEEDED selects no host row at these call sites, so the empty map is never indexed.
     digests = approval.digests

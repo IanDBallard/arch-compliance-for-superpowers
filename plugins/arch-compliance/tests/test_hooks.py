@@ -553,9 +553,12 @@ def test_gate_unapproved_hook_skips_host_rows_with_notice(tmp_path: Path) -> Non
     out = json.loads(proc.stdout)
     context = out["hookSpecificOutput"]["additionalContext"]
     assert "no-shims.hasattr" in context
+    from acf.approval import APPROVAL_CHANNEL_TEXT
+
     for text in (context, out["systemMessage"]):
         assert "acf-approve" in text
         assert "host.ast-marker" in text
+        assert APPROVAL_CHANNEL_TEXT in text
     assert context.startswith(_NOTICE_HEAD)
     assert "no approval for this repository" in context
 

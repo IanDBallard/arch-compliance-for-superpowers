@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """PreToolUse hook: force a permission prompt around ACF approval.
 
-An agent may start ``acf-allow``, and only the user's answer at a Claude Code
-permission prompt lets it run. This hook returns ``ask`` for a shell command that
+In Claude Code, an agent may start ``acf-allow`` and only the user's answer at the
+permission prompt lets it run (outside Claude Code, ``acf-allow`` requires a typed
+confirmation token on ``stdin``). This hook returns ``ask`` for a shell command that
 mentions approval and for a file tool aimed at the per-user approval store, and
 ``deny`` in ``bypassPermissions`` mode, where nobody is shown a prompt.
 

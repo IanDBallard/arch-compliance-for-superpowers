@@ -6,7 +6,7 @@ under `plugins/arch-compliance/hooks/`, the skill prose under
 `plugins/arch-compliance/skills/`, the TypeScript bridge under
 `plugins/arch-compliance/detectors/typescript/`, the plugin's tests and fixtures under
 `plugins/arch-compliance/tests/`, the shipped check-diff action under `.github/actions/`,
-and the repository-level `tests/`, `scripts/` and `config/`. The CI diff gate and the PostToolUse hook run the registry's detectors on
+and the repository-level `AGENTS.md` (`CLAUDE.md`), `tests/`, `scripts/` and `config/`. The CI diff gate, local pre-push gate, and CLI `acf-check-diff` run across harnesses, while the PostToolUse hook runs in Claude Code; they run the registry's detectors on
 changed `.py`, `.ts` and `.tsx` files anywhere in the repository, host guards see every
 changed file inside the repository, and rows run where their `call_sites` say; host rows
 run only with an approval or, for the diff gate, `--trusted-checkout` (`**Trust
@@ -182,8 +182,20 @@ approval matching the fingerprint of the active host rows and their files, or, f
 `acf-check-diff`, when the invocation passes `--trusted-checkout`. The approval is keyed
 by the repository's git common directory and the host's prefix inside it (the folder for
 a directory that is not a git repository), so it covers every worktree whose host rows
-and files match. An agent may start `acf-allow --fingerprint`; the plugin's PreToolUse
-hook makes it prompt, and the user's answer is the approval. The PostToolUse hook also
+and files match. Approval is always the user's act — **the user's answer is the
+approval**, across two channels: (a) in Claude Code, `approval_prompt.py` (regardless of
+`CLAUDE_CODE_CHILD_SESSION`) substring-matches `Bash` / `PowerShell` commands on
+`acf-allow`, `acf.cli_allow`, and `approvals.json`, and file-edit tools on
+`approvals.json` only, to prompt — or deny in `bypassPermissions` — while `cli_allow.py`
+requires `--fingerprint` or `--revoke` under `CLAUDE_CODE_CHILD_SESSION == "1"`; and (b)
+outside `CLAUDE_CODE_CHILD_SESSION == "1"`, `cli_allow.py` flushes `stdout` and requires
+the user to type the confirmation token (`<fingerprint[:8]>` or `revoke`) on `sys.stdin`,
+blocking unconfirmed `EOF` / `NUL` / empty-pipe calls, while paths outside
+`approval_prompt.py` (such as piped stdin, interactive task input,
+`CLAUDE_CODE_CHILD_SESSION=1` env prefixing/inheritance, `HOME` / `USERPROFILE`
+redirection, `--trusted-checkout`, `write_approval` imports, runtime-constructed command
+strings, or direct `~/.acf/approvals.json` writes) are governed by the harness's command
+and file permissions. The PostToolUse hook also
 needs `.acf/enabled`; without an approval it runs the built-ins and reports the skipped
 host rows, and the diff gate refuses.
 Committing `.acf/` approves no host code. The wrapping guarantees typed errors, not
@@ -240,7 +252,8 @@ Skill prose and runtime messages name no host repository, path or section; a hos
 reaches the gate only through its declaration and its doctrine. Rows:
 `plugin.adr-code-names-no-host` (the gate's package and runtime messages) and
 `plugin.gate-prose-names-no-host` (`plugins/arch-compliance/tests/test_adr_skill_prose.py`
-checks the two gate skills, `post-merge-housekeeping`, and `architecture-review` with its
+checks the two gate skills (including `adversarial-design-review/reference.md`),
+`post-merge-housekeeping` (including `post-merge-housekeeping/reference.md`), and `architecture-review` with its
 rule prompts and technology packs, plus the string constants of
 `plugins/arch-compliance/python/acf/review/`, against the enumerated `FORBIDDEN` list of
 known origin-host (`HistoricMansions`) vocabulary; the other three skills in
@@ -251,7 +264,7 @@ known origin-host (`HistoricMansions`) vocabulary; the other three skills in
 A `LedgerRow` or `LedgerAmendment` field changes only through a spec and a gate run; the
 ledger is append-only and nothing moves. A verification pass writes no ledger record; the
 spec's header line is its record. Source:
-`plugins/arch-compliance/skills/adversarial-design-review/SKILL.md:443-452`. Row:
+`plugins/arch-compliance/skills/adversarial-design-review/SKILL.md:410-420`. Row:
 `plugin.frozen-ledger-format`.
 
 ## Live consumers
@@ -288,16 +301,35 @@ follow-up 1. No row: no test enforces this yet.
 ## Release discipline
 
 A change to a skill's prose bumps the plugin version in
-`plugins/arch-compliance/.claude-plugin/plugin.json` and `pyproject.toml`. Before a gate
-or `post-merge-housekeeping` run, the installed copy of the two gate skills,
+`plugins/arch-compliance/.claude-plugin/plugin.json`,
+`plugins/arch-compliance/.antigravity-plugin/plugin.json`, and `pyproject.toml`. Before a
+gate or `post-merge-housekeeping` run, the installed copy of the two gate skills,
 `post-merge-housekeeping` and `architecture-review` is byte-checked against the clone
-(`scripts/check_installed_skills.py`); on a mismatch the plugin is reinstalled from the
-clone and the session restarted. The check covers those four skill trees only: the hooks
-run the installed copy's `hooks/` and `python/` (`plugins/arch-compliance/hooks/posttooluse_gate.py:22-26`),
-which it does not compare. Source: phase 1d spec risk table (cache drift) and 1d plan
-Task 8 step 1. Whoever merges a version bump tags its merge commit on `main` `v<version>`,
-once `main`'s CI run for that commit has passed, and pushes the tag; hosts pin the
-check-diff action to that tag. No row: no test enforces this yet.
+(`scripts/check_installed_skills.py <INSTALL_PATH>`):
+- **Claude Code:** `<INSTALL_PATH>` is the plugin's `installPath` in
+  `~/.claude/plugins/installed_plugins.json`; on mismatch, reinstall from the clone and
+  restart the session.
+- **Antigravity (`agy plugin install`, mutually exclusive with live-clone `plugins.json` for `arch-compliance`):**
+  `<INSTALL_PATH>` is `~/.gemini/config/plugins/arch-compliance`; on mismatch (including
+  in a linked git worktree), re-run `agy plugin install ./plugins/arch-compliance` from the
+  active checkout/worktree and restart the session.
+- **Antigravity (live-clone `~/.gemini/config/plugins.json`, mutually exclusive with `agy plugin install` for `arch-compliance`):**
+  `<INSTALL_PATH>` is `<entry-path>/arch-compliance` when `"path"` names `<main-clone>/plugins`,
+  or `<entry-path>` when `"path"` names `<main-clone>/plugins/arch-compliance`. In the
+  registered clone itself, skip `check_installed_skills.py` (self-comparison) and restart
+  after skill edits; in a linked git worktree, pass the main clone's `plugins/arch-compliance`
+  and on mismatch re-point `"path"` in `~/.gemini/config/plugins.json` to the worktree and
+  restart (or merge to the main clone first) — never also run `agy plugin install` while
+  `plugins.json` registers `arch-compliance`.
+
+The check covers those four skill trees only: the Claude hooks run the installed copy's
+`hooks/` and `python/` (`plugins/arch-compliance/hooks/posttooluse_gate.py:22-26`), which
+it does not compare. Source: phase 1d spec risk table (cache drift) and 1d plan Task 8
+step 1. Whoever merges a version bump tags its merge commit on `main` `v<version>`, once
+`main`'s CI run for that commit has passed, and pushes the tag; hosts pin the check-diff
+action to that tag. No row: manifest parity across `pyproject.toml` and the two
+`plugin.json` manifests is pinned by `plugins/arch-compliance/tests/test_antigravity_plugin.py`;
+the byte check and post-merge tag duty are process rules.
 
 ## Single point of definition
 
@@ -308,7 +340,7 @@ recorded not hidden: two git runners, `plugins/arch-compliance/python/acf/diff.p
 (`run_git`) and `plugins/arch-compliance/python/acf/adr/citations.py:51` (`_git`),
 consolidated in spec `docs/design/PLUGIN_SELF_HOSTING_AND_DOCTRINE.md` §9 follow-up 1;
 a skill snippet that by-eyes a package helper,
-`plugins/arch-compliance/skills/acf-setup/SKILL.md:137` (by-eye anchor check instead of
+`plugins/arch-compliance/skills/acf-setup/SKILL.md:140` (by-eye anchor check instead of
 `acf.registry.missing_anchors`), tracked in spec
 `docs/design/PLUGIN_SELF_HOSTING_AND_DOCTRINE.md` §9 follow-up 4; and two path-glob
 dialects, `acf.repo.path_matches` (the review's target tree) and `fnmatch`
@@ -318,7 +350,9 @@ because moving the ratchet onto `path_matches` would change what a host's existi
 `exclude_globs` means (spec `docs/design/ARCHITECTURE_REVIEW_PORT.md` §10); and three
 installs of the plugin and its TypeScript detectors for three environments, kept apart
 because merging them would make the `test` job install twice or put pytest in hosts'
-runners: `/acf-setup` step 4 (a developer machine), the `test` job in
+runners: `/acf-setup` step 4 (a developer machine — editable checkout for `acf-check-diff`,
+plus `${CLAUDE_PLUGIN_ROOT}` when Claude Code caches a separate plugin copy for
+`posttooluse_gate.py`), the `test` job in
 `.github/workflows/ci.yml` (`.[dev]`, for pytest and the TypeScript self-test) and the
 check-diff action (a host's runner, its own virtual environment; spec
 `docs/design/CHECK_DIFF_HOST_WIRING.md` §5); the approval command set, encoded twice: the
@@ -326,11 +360,27 @@ approval hook's `APPROVAL_NEEDLES` and the `permissions.ask` rules `/acf-setup` 
 user (the rules live in the user's settings, which the plugin cannot import, so the copy
 stays; `plugins/arch-compliance/tests/test_approval_prompt.py` pins the two); the hooks'
 `sys.path` insert, now in three hooks (follow-up 3 of
-`docs/design/HOST_DETECTOR_APPROVAL_PER_REPOSITORY_AT_THE_PROMPT.md` §9); and a second
+`docs/design/HOST_DETECTOR_APPROVAL_PER_REPOSITORY_AT_THE_PROMPT.md` §9); a second
 "imports only the standard library" check, the AST walk in `test_approval_prompt.py` beside
 the regex in `test_repo_module_imports_only_stdlib`
 (`plugins/arch-compliance/tests/test_repo_paths.py:74-78`), which that follow-up folds
-into one helper. No row: no test enforces this yet.
+into one helper; and five cross-harness multi-surface copies introduced in v0.3.6 (spec
+`docs/design/GENERIC_HARNESS_AND_ANTIGRAVITY_SETUP.md` §5.5): (1) plugin manifest metadata
+(`name`, `version`, `description`, `author`, `homepage`, `repository`, `license`) across
+`plugins/arch-compliance/.claude-plugin/plugin.json` and
+`plugins/arch-compliance/.antigravity-plugin/plugin.json`, plus `version` in
+`pyproject.toml` (separate external loaders; pinned by file-to-file parity in
+`plugins/arch-compliance/tests/test_antigravity_plugin.py`); (2) the host-doctrine-wins
+pointer in `constraints_template.md:4` and `<host>/AGENTS.md` bullet 1 written by
+`/acf-setup` Step 6c; (3) the subagent mandate-propagation rule in root `AGENTS.md` and
+`<host>/AGENTS.md` bullet 2 written by `/acf-setup` Step 6c; (4) local diff-gate
+verification pointers across `/acf-setup` Step 8 (`## Local verification` in
+`<host>/config/architecture/ARCHITECTURE.md`), `<host>/AGENTS.md` bullet 3, root
+`AGENTS.md`, `README.md`, and `docs/guides/SUPERPOWERS_COMPLEMENT.md`; and (5) the
+context-specific approval-channel literals in `approval_prompt.py:38` (stdlib + `acf.repo`
+only, `bypassPermissions` hook message) and `cli_allow.py:65-67` (Claude child-session
+missing-`--fingerprint` refusal) beside `acf.approval.APPROVAL_CHANNEL_TEXT` (shared by
+`approval.py` and `posttooluse_gate.py`). No row: no test enforces this yet.
 
 ## Scoped refactor
 

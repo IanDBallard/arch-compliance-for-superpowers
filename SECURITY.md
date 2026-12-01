@@ -7,7 +7,8 @@ vulnerability reporting for this repository instead:
 
 https://github.com/IanDBallard/arch-compliance-for-superpowers/security/advisories/new
 
-Include the plugin version (`plugins/arch-compliance/.claude-plugin/plugin.json`),
+Include the plugin version (`pyproject.toml`, `plugins/arch-compliance/.claude-plugin/plugin.json`,
+or `plugins/arch-compliance/.antigravity-plugin/plugin.json`),
 the host setup that reproduces the problem, and what an attacker gains. Reports are
 acknowledged within seven days.
 

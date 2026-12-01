@@ -2,12 +2,13 @@
 
 Usage: python scripts/check_installed_skills.py <INSTALL_PATH>
 
-INSTALL_PATH is the installed plugin's directory (the `installPath` that
-`~/.claude/plugins/installed_plugins.json` records). Every file under this clone's
+INSTALL_PATH is the installed plugin's directory (see `## Release discipline` in
+`config/architecture/ARCHITECTURE.md` for `<INSTALL_PATH>` resolution and mismatch handling
+across Claude Code and Antigravity). Every file under this clone's
 `plugins/arch-compliance/skills/{adversarial-design-review,responding-to-adversarial-review,post-merge-housekeeping,architecture-review}`
 must exist at the same relative path under `<INSTALL_PATH>/skills/` with identical bytes.
 Prints `installed gate skills identical to the clone` and exits 0, or prints each differing
-or missing relative path and exits 1 (spec docs/design/PLUGIN_SELF_HOSTING_AND_DOCTRINE.md §5.3).
+or missing relative path and exits 1.
 """
 from __future__ import annotations
 

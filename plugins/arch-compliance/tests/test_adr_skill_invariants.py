@@ -9,6 +9,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import yaml
+
 SKILLS = Path(__file__).resolve().parents[1] / "skills"
 GATE = SKILLS / "adversarial-design-review"
 RESPOND = SKILLS / "responding-to-adversarial-review"
@@ -16,6 +18,7 @@ HOUSEKEEPING = SKILLS / "post-merge-housekeeping"
 REVIEWERS = ("refuter", "compliance", "sweeper", "hardening")
 EXPECTED_GATE_FILES = {
     "SKILL.md",
+    "reference.md",
     "claims/extraction.md",
     "reviewers/refuter.md",
     "reviewers/compliance.md",
@@ -41,12 +44,20 @@ def _read(path: Path) -> str:
     return path.read_text(encoding="utf-8")
 
 
-def test_both_skills_have_frontmatter_with_a_name_and_description():
-    for root in (GATE, RESPOND, HOUSEKEEPING):
-        body = _read(root / "SKILL.md")
-        assert body.startswith("---\n"), root.name
-        assert f"name: {root.name}\n" in body, root.name
-        assert "description:" in body, root.name
+def test_every_skill_has_valid_yaml_frontmatter_and_bounded_body():
+    skill_dirs = [d for d in sorted(SKILLS.iterdir()) if d.is_dir()]
+    assert skill_dirs
+    for root in skill_dirs:
+        text = _read(root / "SKILL.md")
+        assert text.startswith("---\n"), root.name
+        end_idx = text.index("\n---", 4)
+        fm = yaml.safe_load(text[4:end_idx])
+        assert isinstance(fm, dict), root.name
+        assert fm.get("name") == root.name, root.name
+        assert isinstance(fm.get("description"), str) and fm["description"].strip(), root.name
+        md_body = text[text.index("\n", end_idx + 4) + 1 :]
+        crlf_bytes = len(md_body.replace("\r\n", "\n").replace("\n", "\r\n").encode("utf-8"))
+        assert crlf_bytes < 24_000, f"{root.name}/SKILL.md body is {crlf_bytes} CRLF bytes (>= 24000)"
 
 
 def test_gate_names_the_pre_dispatch_stop_and_the_ledger_reread():
@@ -76,7 +87,7 @@ def test_no_skill_file_contains_a_backslash():
             assert "\\" not in _read(path), path.relative_to(SKILLS).as_posix()
 
 
-def test_gate_file_set_is_exactly_the_expected_six():
+def test_gate_file_set_matches_expected():
     present = {p.relative_to(GATE).as_posix() for p in GATE.rglob("*") if p.is_file()}
     assert present == EXPECTED_GATE_FILES
 

@@ -86,6 +86,10 @@ HELPER_LIMIT = (
     "imports runs under this approval."
 )
 
+APPROVAL_CHANNEL_TEXT = (
+    "at a permission prompt the user answers or in the user's own terminal"
+)
+
 
 def describe_approval(
     repo: Path, rows: list[Mandate], digests: Mapping[str, str]
@@ -190,8 +194,8 @@ def require_approval(
     raise AcfInputError(
         f"host detectors need approval: {reason(result.state, store_path())}; rows: {ids}. "
         "Ask the user to approve them: follow the acf-approve skill (acf-approval-status, "
-        "a review for the user, then acf-allow --fingerprint at a permission prompt the "
-        "user answers). A CI workflow, or a run with --mandates naming another file, "
+        f"a review for the user, then acf-allow --fingerprint {APPROVAL_CHANNEL_TEXT}). "
+        "A CI workflow, or a run with --mandates naming another file, "
         "passes --trusted-checkout."
     )
 

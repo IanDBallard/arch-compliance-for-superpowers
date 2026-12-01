@@ -59,3 +59,21 @@ def test_doctrine_declares_post_merge_and_installed_skills_include_housekeeping(
     assert "No row: host operational declarations; no test enforces this." in doctrine
     check_script = (ROOT / "scripts" / "check_installed_skills.py").read_text(encoding="utf-8")
     assert '"post-merge-housekeeping"' in check_script
+
+
+def test_agents_md_and_claude_md_single_source():
+    agents_md = ROOT / "AGENTS.md"
+    claude_md = ROOT / "CLAUDE.md"
+    assert agents_md.is_file(), "root AGENTS.md missing"
+    text = agents_md.read_text(encoding="utf-8")
+    for needle in (
+        ARCH_REL.as_posix(),
+        MANDATES_REL.as_posix(),
+        "docs/design/",
+        "docs/plans/",
+        "/arch-compliance:adversarial-design-review",
+        "scripts/check_installed_skills.py",
+        "python -X utf8 -m acf.cli_check_diff --repo . --base origin/main",
+    ):
+        assert needle in text, f"AGENTS.md missing {needle!r}"
+    assert claude_md.read_text(encoding="utf-8").strip() == "@AGENTS.md"
