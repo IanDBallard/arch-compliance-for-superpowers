@@ -1,6 +1,7 @@
 # Workflow-Generic Harness Setup and Antigravity Support for ACF + Superpowers
 
-**Status:** Draft (v4)
+**Status:** Approved (v4)
+**Adversarial review:** v4 — 2026-12-01, 4 reviewers, CLEARED_WITH_ABSORPTIONS (repo @ 5582c7e6580f75c97027779b4c5ad777a9f0c727)
 **Date:** 2026-11-30
 **Spec kinds:** `defect`, `feature`
 **Repo:** `IanDBallard/arch-compliance-for-superpowers`, `main` at `f509fe9` (release 0.3.5), branch `feat/generic-harness-setup`.
