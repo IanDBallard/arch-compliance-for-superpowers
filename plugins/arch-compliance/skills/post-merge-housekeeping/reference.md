@@ -71,7 +71,7 @@ default. If the merged work had no spec-stage review, record `none` and skip
 
 ## PowerShell spelling
 
-Run the block whose heading matches the step. The bash fence stays in `SKILL.md`. `$default_branch` is set by the first block and is the name the later blocks expand. An empty `$default_branch` after that block is the stop in `SKILL.md`: ask the user, never guess `main`. A non-zero checkout does not exit the shell and does not run the pull. The branch-guard case in `SKILL.md` still returns to step 0; these blocks do not add that return.
+Run the block whose heading matches the step. The bash fence stays in `SKILL.md`. `$default_branch` is set by the first block and is the name the later blocks expand. An empty `$default_branch` after that block is the stop in `SKILL.md`: ask the user, never guess `main`. A non-zero checkout does not exit the shell and does not run the pull. The branch-guard case in `SKILL.md` still returns to step 0; these blocks do not add that return. The Worktree prune block replaces only the `git worktree prune && git worktree list` line. Run the other teardown lines as written.
 
 ### Default branch
 
