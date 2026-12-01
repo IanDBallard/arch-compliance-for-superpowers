@@ -35,7 +35,7 @@ Unprefixed paths are this repository at `634469f` unless this spec marks them as
 External documentation cited below is the same kind of absolute path. Fetch it over https on that host and path.
 
 - Cursor plugin manifest and hook discovery: `/cursor.com/docs/reference/plugins` — a Cursor plugin manifest is plugin.json inside a .cursor-plugin directory; when the manifest sets `hooks`, that value replaces folder discovery of `hooks/hooks.json`; `hooks` may be a path or an inline hook config.
-- Cursor hook file shape: schema version 1, a top-level `hooks` object keyed by event name.
+- Cursor hook file shape, quoted from that page's Hooks format example: a top-level `hooks` object keyed by event name, with no `version` key. The same page says a manifest field that is specified replaces folder discovery for that component, and the default folder is not also scanned. Hooks' default location on that page is `hooks/hooks.json`.
 
 ---
 
@@ -58,12 +58,12 @@ Cursor loads `plugins/arch-compliance` as a local plugin. The manifest's `hooks`
      "homepage": "https://github.com/IanDBallard/arch-compliance-for-superpowers",
      "repository": "https://github.com/IanDBallard/arch-compliance-for-superpowers",
      "license": "GPL-3.0-or-later",
-     "hooks": { "version": 1, "hooks": {} }
+     "hooks": { "hooks": {} }
    }
    ```
 
-   `description` matches `plugins/arch-compliance/.claude-plugin/plugin.json`. `displayName` matches `plugins/arch-compliance/.antigravity-plugin/plugin.json`. `name`, `author`, `homepage`, `repository`, and `license` match both. If the §5 probe shows Cursor still registers `hooks/hooks.json`, replace the inline value with `"hooks": "./hooks/hooks-cursor.json"` and add `plugins/arch-compliance/hooks/hooks-cursor.json` as `{ "version": 1, "hooks": {} }`. Re-run the probe. Ship only the shape the passing probe used.
-3. **Approval and Claude hooks are untouched.** `plugins/arch-compliance/python/acf/cli_allow.py`, `plugins/arch-compliance/hooks/approval_prompt.py`, `plugins/arch-compliance/hooks/hooks.json`, `plugins/arch-compliance/hooks/posttooluse_gate.py`, and `plugins/arch-compliance/hooks/inject_constraints.py` are not edited. A Cursor process is outside `CLAUDE_CODE_CHILD_SESSION == "1"`, so the existing typed confirmation applies. The wider unhooked residual in `docs/design/GENERIC_HARNESS_AND_ANTIGRAVITY_SETUP.md` §4 stands: an agent allowed to pipe stdin, prefix `CLAUDE_CODE_CHILD_SESSION=1`, or write `/<home>/.acf/approvals.json` can still approve. This spec does not add a hook to narrow that residual.
+   `description` matches `plugins/arch-compliance/.claude-plugin/plugin.json`. `displayName` matches `plugins/arch-compliance/.antigravity-plugin/plugin.json`. `name`, `author`, `homepage`, `repository`, and `license` match both. If the §5 probe shows Cursor still registers `hooks/hooks.json`, replace the inline value with `"hooks": "./hooks/hooks-cursor.json"` and add `plugins/arch-compliance/hooks/hooks-cursor.json` as `{ "hooks": {} }`. Re-run the probe. Ship only the shape the passing probe used.
+3. **Approval and Claude hooks are untouched.** `plugins/arch-compliance/python/acf/cli_allow.py`, `plugins/arch-compliance/hooks/approval_prompt.py`, `plugins/arch-compliance/hooks/hooks.json`, `plugins/arch-compliance/hooks/posttooluse_gate.py`, and `plugins/arch-compliance/hooks/inject_constraints.py` are not edited. When `CLAUDE_CODE_CHILD_SESSION` is not `"1"`, `plugins/arch-compliance/python/acf/cli_allow.py:96-100` requires the typed prefix before `write_approval`. This repository does not record whether a Cursor process sets that variable. §5 item 3 stops the change if an empty stdin from the agent shell does not exit 1 with no new approval. The wider unhooked residual in `docs/design/GENERIC_HARNESS_AND_ANTIGRAVITY_SETUP.md` §4 stands: an agent allowed to pipe stdin, prefix `CLAUDE_CODE_CHILD_SESSION=1`, or write `/<home>/.acf/approvals.json` can still approve. This spec does not add a hook to narrow that residual.
 4. **Name Cursor in the hookless sentences that already exist.** Do not add a procedure.
    - `README.md` gains `## Install (Cursor)` after `## Install (Antigravity)`: install the `acf` package (`pip install -e ".[dev]"`), load the folder `plugins/arch-compliance` as a local Cursor plugin, run `/acf-setup` in the host, and approve host detectors by running the printed `acf-allow --fingerprint <hex>` in the user's own terminal and typing the prefix.
    - `docs/guides/SUPERPOWERS_COMPLEMENT.md` install list gains one Cursor bullet with those same two acts (load `plugins/arch-compliance`, then `/acf-setup`). It does not restate the approval paragraph.
@@ -71,10 +71,11 @@ Cursor loads `plugins/arch-compliance` as a local plugin. The manifest's `hooks`
    - `plugins/arch-compliance/skills/acf-approve/SKILL.md:23` names Cursor on the existing unhooked bullet. The bullet's instructions stay: do not run `acf-allow`; print the command; the user types `<hex[:8]>` in their own terminal.
    - Root `AGENTS.md` is not edited. Its hookless bullets already cover a Cursor session.
 5. **Release discipline gains one Cursor bullet and a third manifest.** `config/architecture/ARCHITECTURE.md` `## Release discipline` (`:303-305`) lists `plugins/arch-compliance/.cursor-plugin/plugin.json` with the other two manifests and `pyproject.toml`. The new bullet, written only after the §5 probe:
-   - **Cursor (local folder install):** `<INSTALL_PATH>` is `/<home>/.cursor/plugins/local/arch-compliance` when the probe records that directory. On mismatch, replace that directory from the checkout's `plugins/arch-compliance` and restart the session. A session whose plugin files are already that directory skips `scripts/check_installed_skills.py`.
+   - **Cursor (local folder install):** `<INSTALL_PATH>` is the directory §5 item 2 records. The bullet names `/<home>/.cursor/plugins/local/arch-compliance` only when the probe records that directory. Before a gate or `post-merge-housekeeping` run, byte-check that directory with `scripts/check_installed_skills.py`. That is the rule at `config/architecture/ARCHITECTURE.md:306-308`: "Before a gate or `post-merge-housekeeping` run, the installed copy of the two gate skills, `post-merge-housekeeping` and `architecture-review` is byte-checked against the clone". On mismatch, replace that directory from the checkout's `plugins/arch-compliance` and restart the session. The script is skipped only when the session's plugin files are the checkout's `plugins/arch-compliance` itself. That is the self-comparison already stated at `config/architecture/ARCHITECTURE.md:319-320`: "In the registered clone itself, skip `check_installed_skills.py` (self-comparison)". A copied install directory is not that skip.
    - `scripts/check_installed_skills.py` stays path-in, result-out. It does not learn a harness name or resolve `<INSTALL_PATH>`. Its module docstring (`scripts/check_installed_skills.py:7`) names Claude Code and Antigravity only; that sentence gains Cursor so it matches the doctrine list.
    - The "No row" sentence (`:330-331`) says manifest parity is across `pyproject.toml` and the three `plugin.json` manifests, pinned by `plugins/arch-compliance/tests/test_antigravity_plugin.py`.
-6. **Housekeeping keeps one procedure and adds PowerShell only where bash syntax is required.** This is the PowerShell-spelling slice of `docs/design/GENERIC_HARNESS_AND_ANTIGRAVITY_SETUP.md` §9 follow-up 1 (`:397`). The Antigravity `agents/*.md` files and the asynchronous subagent adapter in that follow-up stay there. `plugins/arch-compliance/skills/post-merge-housekeeping/SKILL.md` keeps every existing bash fence. Plain `git` and `gh` lines stay a single fence, and the skill says to run those lines in the current shell. A PowerShell fence is added directly under the bash fence, with the sentence "When the shell is PowerShell, run the powershell block. When the shell is bash, run the bash block.", at these five sites:
+   - `## Single point of definition` item (1) at `config/architecture/ARCHITECTURE.md:367-373` records "plugin manifest metadata (`name`, `version`, `description`, `author`, `homepage`, `repository`, `license`) across `plugins/arch-compliance/.claude-plugin/plugin.json` and `plugins/arch-compliance/.antigravity-plugin/plugin.json`, plus `version` in `pyproject.toml`". The same edit adds `plugins/arch-compliance/.cursor-plugin/plugin.json` to that recorded list. The parity pin in that sentence stays `plugins/arch-compliance/tests/test_antigravity_plugin.py`.
+6. **Housekeeping keeps one procedure and adds PowerShell only where bash syntax is required.** This is the PowerShell-spelling slice of `docs/design/GENERIC_HARNESS_AND_ANTIGRAVITY_SETUP.md` §9 follow-up 1 (`:397`). The Antigravity `agents/*.md` files and the asynchronous subagent adapter in that follow-up stay there. `plugins/arch-compliance/skills/post-merge-housekeeping/SKILL.md` does not delete a bash fence. Plain `git` and `gh` lines stay a single fence, and the skill says to run those lines in the current shell. A PowerShell fence is added directly under the bash fence, with the sentence "When the shell is PowerShell, run the powershell block. When the shell is bash, run the bash block.", at these five sites:
    - Step 1 default-branch resolution (`:91-97`), replacing `$(...)`, `sed`, `awk`, and `[ -z ]`.
    - Step 1 content presence (`:104-109`), replacing `grep -q` and `&&`.
    - Step 2 stranded-commit head (`:147-149`), replacing `head=$(gh ...)`.
@@ -87,22 +88,22 @@ Cursor loads `plugins/arch-compliance` as a local plugin. The manifest's `hooks`
 
    ```powershell
    git fetch origin
-   $defaultBranch = git symbolic-ref --short refs/remotes/origin/HEAD 2>$null
-   if ($defaultBranch) { $defaultBranch = $defaultBranch -replace '^origin/', '' }
-   if (-not $defaultBranch) {
+   $default_branch = git symbolic-ref --short refs/remotes/origin/HEAD 2>$null
+   if ($default_branch) { $default_branch = $default_branch -replace '^origin/', '' }
+   if (-not $default_branch) {
      $sym = git ls-remote --symref origin HEAD | Select-String -Pattern '^ref:' | Select-Object -First 1
      if ($sym) {
        $fields = -split $sym.Line
-       $defaultBranch = $fields[1] -replace '^refs/heads/', ''
+       $default_branch = $fields[1] -replace '^refs/heads/', ''
      }
    }
    ```
 
    ```powershell
    gh pr view <N> --json mergedAt,mergeCommit,headRefOid
-   $hit = git show "origin/${defaultBranch}:<path/to/file>" | Select-String -SimpleMatch -Quiet '<line the branch added>'
+   $hit = git show "origin/${default_branch}:<path/to/file>" | Select-String -SimpleMatch -Quiet '<line the branch added>'
    if ($hit) { 'PRESENT' } else { 'MISSING' }
-   git grep '<symbol the branch added>' "origin/$defaultBranch" -- <path>
+   git grep '<symbol the branch added>' "origin/$default_branch" -- <path>
    ```
 
    ```powershell
@@ -116,13 +117,13 @@ Cursor loads `plugins/arch-compliance` as a local plugin. The manifest's `hooks`
    ```
 
    ```powershell
-   git -C <main-checkout> checkout $defaultBranch
+   git -C <main-checkout> checkout $default_branch
    if ($LASTEXITCODE -eq 0) { git -C <main-checkout> pull --ff-only }
    ```
 
-   The PowerShell steps in one run share `$defaultBranch` in that shell. An empty `$defaultBranch` after the step 1 block is the same stop as an empty `$default_branch`: ask the user, never guess `main`. A non-zero checkout exit skips the pull, which is what the bash `&&` at `post-merge-housekeeping/SKILL.md:252` does. It does not exit the shell. The existing branch-guard case (`:257`) still returns to step 0. The PowerShell block does not add that return.
+   The PowerShell steps in one run set `$default_branch`, the name the later fences already expand. That includes the single-fence `gh run list --branch "$default_branch"` at `plugins/arch-compliance/skills/post-merge-housekeeping/SKILL.md:132` and the checkout at `:252`. An empty `$default_branch` after the step 1 block is the stop already written at `:99`: ask the user, never guess `main`. A non-zero checkout exit skips the pull, which is what the bash `&&` at `post-merge-housekeeping/SKILL.md:252` does. It does not exit the shell. The existing branch-guard case (`:257`) still returns to step 0. The PowerShell block does not add that return.
 
-   No fence added to a skill file contains a backslash. `plugins/arch-compliance/tests/test_adr_skill_invariants.py` keeps the body limit of 24,000 CRLF bytes (`:60`). If adding the twins reaches that limit, move the PowerShell fences to `plugins/arch-compliance/skills/post-merge-housekeeping/reference.md` and leave a pointer in each step. `## When NOT to use` stays in `SKILL.md`. A fence that moves into `reference.md` is covered by `plugins/arch-compliance/tests/test_adr_skill_prose.py` because that file is already in the scanned set.
+   No fence added to a skill file contains a backslash. The backslash check is `plugins/arch-compliance/tests/test_adr_skill_invariants.py:84-87` (`test_no_skill_file_contains_a_backslash`), which reads every `*.md` under the housekeeping skill, including `reference.md`. The 24,000 CRLF-byte body limit is a different test in the same file, `test_every_skill_has_valid_yaml_frontmatter_and_bounded_body` at `:60`, and it measures `SKILL.md` only. If adding the twins reaches that limit, move the PowerShell fences to `plugins/arch-compliance/skills/post-merge-housekeeping/reference.md` and leave a pointer in each step. `## When NOT to use` stays in `SKILL.md`. A fence that moves into `reference.md` is covered by `plugins/arch-compliance/tests/test_adr_skill_prose.py` because that file is already in the scanned set.
 7. **The review skills are not rewritten.** `adversarial-design-review`, `responding-to-adversarial-review`, and `architecture-review` stay as they are, because this change does not edit their dispatch text. Whether a Cursor session's subagent call returns a payload is not a fact in this repository, and this spec does not use it as a premise.
 
 ## 3. Version
@@ -142,7 +143,7 @@ Extend `plugins/arch-compliance/tests/test_antigravity_plugin.py`. The module na
 
 - `version` is equal across `pyproject.toml`, the Claude manifest, the Antigravity manifest, and the Cursor manifest.
 - Cursor `name`, `author`, `homepage`, `repository`, and `license` equal the Claude manifest.
-- Cursor `hooks` is either an object `{ "version": 1, "hooks": {} }` or the string `./hooks/hooks-cursor.json` whose file is that object. The event map is empty either way.
+- Cursor `hooks` is either an object `{ "hooks": {} }` or the string `./hooks/hooks-cursor.json` whose file is that object. The event map is empty either way. The object has no `version` key.
 - `plugins/arch-compliance/hooks.json` and `plugins/arch-compliance/plugin.json` are absent.
 - `hooks/hooks.json` is still present, so the Claude registration is not deleted to satisfy Cursor discovery.
 
