@@ -7,7 +7,7 @@ description: Use when installing Architecture Compliance Framework (ACF) into a 
 
 Bootstrap Architecture Compliance Framework (ACF) into the **host** repository. Bundled plugin profiles are templates only; after setup, runtime always loads host `config/architecture/`.
 
-**Prerequisite:** Superpowers must already be installed. If the user has not installed Superpowers, stop and tell them to install it first (`/plugin install superpowers@superpowers-dev` or their marketplace equivalent). Do not continue setup without that confirmation.
+**Prerequisite:** Superpowers must already be installed — Claude Code (`/plugin install superpowers@claude-plugins-official`), Antigravity (`superpowers@antigravity-plugins-partners` or `agy plugin install https://github.com/obra/superpowers`), or your Agent-Skills equivalent. Never run `agy plugin import` on `arch-compliance` (converts Claude hooks into a fail-open shape).
 
 ## Checklist
 
@@ -20,25 +20,26 @@ Complete these steps in order. Create a todo per step and check each off.
 5. Copy or merge profile(s) into host `config/architecture/`
 6. Align ARCHITECTURE.md (prompt if host already has one)
 6b. Write `config/architecture/review.yml` (ask the user for every value)
-7. Write `.acf/enabled` marker
+6c. Wire `<host>/AGENTS.md` pointer (optional `<host>/CLAUDE.md` `@AGENTS.md`)
+7. Write `.acf/enabled` (Claude hooks) + hookless/sandbox note
    - When `mandates.yml` has host rows, follow `acf-approve`; one approval covers every worktree of the repository whose host rows and detector files match. Never add `--trusted-checkout`
    - Offer the user these `permissions.ask` rules for `~/.claude/settings.json`, which back the plugin's approval hook with a documented prompt: `Bash(acf-allow:*)`, `Bash(python -m acf.cli_allow:*)`, `PowerShell(acf-allow:*)`, `PowerShell(python -m acf.cli_allow:*)` and `Edit(~/.acf/**)`. Add them only on the user's yes
-8. Print pre-push / CI snippets
+8. Print pre-push / CI snippets + offer `## Local verification` in `ARCHITECTURE.md`
 9. Smoke-run `acf-check-diff --call-site precommit`
 10. Summarize what was written and next steps (`/acf-mandate`, `/architecture-review`)
 
 ## Step 1 — Superpowers prerequisite
 
-Ask (or verify from context) that Superpowers is installed. If not:
+Confirm Superpowers is installed. If not:
 
 > ACF is a Superpowers companion. Install Superpowers first, then re-run `/acf-setup`.
 
-Do not copy profiles or write `.acf/enabled` until this is satisfied.
+Do not copy profiles or write `.acf/enabled` until satisfied.
 
 ## Step 2 — Resolve roots
 
-- **Host root:** current project / git top-level (`${CLAUDE_PROJECT_DIR}` when set, else `pwd` / workspace root).
-- **Plugin root:** `${CLAUDE_PLUGIN_ROOT}` when set. If unset, locate the `arch-compliance` plugin directory that contains `profiles/react-app/` and `profiles/python-service/` (common caches: Claude plugins dir, or this marketplace checkout under `plugins/arch-compliance`).
+- **Host root:** `${CLAUDE_PROJECT_DIR}` when set, else active workspace / `git rev-parse --show-toplevel` / `pwd`.
+- **Plugin root (`<plugin_root>`):** `${CLAUDE_PLUGIN_ROOT}` when set; else the `arch-compliance` directory containing `profiles/react-app/` and `profiles/python-service/` (`~/.gemini/config/plugins/arch-compliance`, `.agents/plugins/arch-compliance`, or `<acf-checkout>/plugins/arch-compliance`).
 
 Profile sources (relative to plugin root):
 
@@ -82,11 +83,10 @@ The hooks and CLI need two things on the host machine:
 2. **TypeScript detector node_modules** (only when TypeScript was detected):
 
    ```bash
-   npm ci --prefix "${CLAUDE_PLUGIN_ROOT}/detectors/typescript"
+   npm ci --prefix "<acf-checkout>/plugins/arch-compliance/detectors/typescript"
    ```
 
-   Without this, any `.ts`/`.tsx` scan fails loud with a `DetectorPackError` telling the
-   user to run exactly that command.
+   In Claude Code, when `${CLAUDE_PLUGIN_ROOT}` names a separate cached plugin copy, also run `npm ci --prefix "${CLAUDE_PLUGIN_ROOT}/detectors/typescript"` so `posttooluse_gate.py` can load its pack. Without this, any `.ts`/`.tsx` scan fails loud with a `DetectorPackError` telling the user to run `npm ci`.
 
 Do not proceed to the smoke check until both succeed (skip the npm step for Python-only hosts).
 
@@ -175,6 +175,15 @@ A reviewed mandate row without a declared `params.surface` sees only its packs' 
 
 Paths use forward slashes; a backslash is refused.
 
+## Step 6c — Wire `<host>/AGENTS.md` pointer
+
+Keep `config/architecture/ARCHITECTURE.md` and `mandates.yml` as sole owner of host paths, gate rules, and local verification (never duplicate spec/plan paths, `origin/<default-branch>`, or row snapshots). Ask before editing an existing `<host>/AGENTS.md`; otherwise write three bullets:
+1. Read and follow `config/architecture/ARCHITECTURE.md` and `config/architecture/mandates.yml`; host doctrine overrides Superpowers defaults.
+2. Without `SubagentStart` hooks, pass applicable mandates from `mandates.yml` and `ARCHITECTURE.md` in subagent briefs.
+3. Without `PostToolUse` hooks, confirm `git status --porcelain` is empty and run `## Local verification` in `config/architecture/ARCHITECTURE.md` before claiming completion.
+
+On confirmation, offer `@AGENTS.md` in `<host>/CLAUDE.md` (note: start Claude Code at repo root; subdirectories or nested `.worktrees/<branch>` trigger a one-time external-import prompt).
+
 ## Step 7 — Enable hooks marker
 
 Write an empty (or one-line) marker file:
@@ -209,7 +218,11 @@ With host rows, the second command skips them (with a notice) until the user has
 
 If `CLAUDE_PLUGIN_ROOT` is unset, use the absolute path to `plugins/arch-compliance` in this marketplace checkout.
 
-## Step 8 — Print pre-push / CI snippets
+### Antigravity and hookless harnesses
+
+No Antigravity hooks are shipped; `<host>/AGENTS.md` + local/pre-push/CI `acf-check-diff` carry enforcement, and host-detector approval runs in the user's own terminal (`acf-approve`). When `~/.acf/approvals.json`, the editable `acf` checkout/venv, or a linked worktree's git common dir sits outside the workspace, run `acf-check-diff` and `acf-approval-status` outside Antigravity's terminal sandbox.
+
+## Step 8 — Print pre-push / CI snippets and `## Local verification`
 
 Print these for the user to paste (adapt package manager / paths as needed). Do not silently edit their CI or hooks unless they ask.
 
@@ -262,11 +275,15 @@ fi
 - Any non-zero exit blocks the push: a finding, a refusal (a missing approval, a TypeScript pack without `npm ci`, a base it cannot resolve) or a crash. Fix the local gate rather than passing over it.
 - `ACF_PREPUSH_OPTIONAL=1` belongs in an environment's own settings (a cloud session's environment, say), never in a committed file, so a fresh clone still refuses. Unset, or any other value, refuses. The opt-out is only as strong as what stops a red CI job from merging: a required status check where the host has one, otherwise the person merging reading the check.
 - With host rows, a pre-push run needs each person's approval (`acf-approve`); the command carries no `--trusted-checkout`.
-- On Windows, run the gate under `PYTHONUTF8=1`: the TypeScript bridge does not declare its text encoding.
+- On Windows, run `python -X utf8 -m acf.cli_check_diff ...` (covers the Node TS bridge across PowerShell/cmd/POSIX); set `PYTHONUTF8=1` in the shell if custom host detectors spawn child Python processes needing UTF-8 mode.
 - Known gaps, which the pull request's CI job (a clean checkout of exactly what merges) does not have:
   - the diff is of committed work, but changed files are read from the working tree, so an uncommitted edit can move a reported line, hide a committed violation or, when the file is deleted, skip it;
   - the diff is of the checked-out branch, so `git push origin <another-branch>` checks the wrong commits;
   - the base is the local `origin/<default-branch>`, not fetched by the hook, so a stale one widens the checked range to commits already merged.
+
+### Local verification (`## Local verification`)
+
+After Step 8's CLI probe confirms active site(s), offer (on confirmation) to write `## Local verification` in `<host>/config/architecture/ARCHITECTURE.md` with `python -X utf8 -m acf.cli_check_diff --repo . --base "origin/<default-branch>" --call-site <active-site>` (no `--trusted-checkout`; use `precommit` only when `precommit` has active rows, or `ci` on `[ci]`-only hosts). Use `--mode worktree` / `--mode staged` (`git add -N` for new files) during in-progress edits.
 
 `--call-site {ci,precommit}` is required and selects the rows that run: only active rows that declare that site. `precommit` is the local git-hook site, whichever hook runs it. A site that selects no active `ast`/`guard` row is refused (exit 1), not reported as a clean run.
 
@@ -303,7 +320,7 @@ Optional friend-bar tip: plant a temporary empty `catch {}` (TS) or bare `except
 Tell the user:
 
 - Languages detected and which profile(s) were applied
-- Paths written: `config/architecture/mandates.yml`, `config/architecture/ARCHITECTURE.md`, `config/architecture/review.yml`, `.acf/enabled`
+- Paths written: `config/architecture/mandates.yml`, `config/architecture/ARCHITECTURE.md` (including `## Local verification` if confirmed), `config/architecture/review.yml`, `AGENTS.md` (and `CLAUDE.md` `@AGENTS.md` if confirmed), `.acf/enabled`
 - That pre-push/CI snippets were printed (not necessarily applied)
 - Smoke command result
 - Next: customize with `/acf-mandate`; full audit later with `/architecture-review`
