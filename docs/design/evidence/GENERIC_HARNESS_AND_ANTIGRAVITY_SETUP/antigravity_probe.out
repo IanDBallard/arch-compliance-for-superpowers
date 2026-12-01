@@ -18,9 +18,39 @@
       "stdout_tty": true,
       "stdin_readline": ""
     },
-    "python_dash_X_utf8": {
-      "utf8_mode": 1,
-      "encoding": "cp1252"
+    "empty_pipe_subprocess": {
+      "stdin_tty": false,
+      "stdout_tty": false,
+      "stdin_readline": ""
+    },
+    "piped_stdio_confirmation": {
+      "stdout_lines_count": 2,
+      "first_stdout_line": "describe_approval_preview",
+      "stderr_prompt": "Type deadbeef to approve: ",
+      "result": {
+        "stdin_tty": false,
+        "stdout_tty": false,
+        "stdout_line_buffering": false,
+        "matched": true,
+        "read": "deadbeef"
+      }
+    },
+    "python_utf8_modes": {
+      "default": {
+        "utf8_mode": 0,
+        "subprocess_text_encoding": "cp1252",
+        "child_python_utf8_mode": 0
+      },
+      "dash_X_utf8": {
+        "utf8_mode": 1,
+        "subprocess_text_encoding": "utf-8",
+        "child_python_utf8_mode": 0
+      },
+      "PYTHONUTF8_1": {
+        "utf8_mode": 1,
+        "subprocess_text_encoding": "utf-8",
+        "child_python_utf8_mode": 1
+      }
     },
     "win32_console_and_shells": {
       "stdin_GetConsoleMode": false,
@@ -36,35 +66,82 @@
     }
   },
   "plugin": {
-    "skill_body_sizes": {
-      "acf-approve": {
-        "body_lf_bytes": 2152,
-        "body_crlf_bytes": 2182
+    "validate_unsplit": {
+      "exit_code": 0,
+      "report": {
+        "dir": "<tmp>\\clone\\plugins\\arch-compliance",
+        "manifest": ".antigravity-plugin/plugin.json",
+        "name": "arch-compliance",
+        "agentPluginsSpec": false,
+        "components": {
+          "agents": 0,
+          "hooks": 0,
+          "mcpServers": 0,
+          "rules": 0,
+          "sidecars": 0,
+          "skills": 7
+        },
+        "findings": [
+          {
+            "severity": "warning",
+            "file": "hooks/hooks.json",
+            "message": "never loaded: plugin hooks are read only from hooks.json at the plugin root"
+          },
+          {
+            "severity": "warning",
+            "file": "skills/adversarial-design-review/SKILL.md",
+            "message": "the body is 25901 bytes; only the first 24000 are loaded"
+          },
+          {
+            "severity": "warning",
+            "file": "skills/post-merge-housekeeping/SKILL.md",
+            "message": "the body is 28548 bytes; only the first 24000 are loaded"
+          },
+          {
+            "severity": "note",
+            "file": ".antigravity-plugin/plugin.json",
+            "message": "no logo: the plugin shows a generic icon. Add \"logo\": \"assets/logo.svg\" (a .png, .svg, .jpg, .jpeg or .webp file inside the plugin)"
+          }
+        ]
       },
-      "acf-mandate": {
-        "body_lf_bytes": 9804,
-        "body_crlf_bytes": 9949
+      "stderr": ""
+    },
+    "skill_split": {
+      "sizes": {
+        "acf-approve": {
+          "body_lf_bytes": 2152,
+          "body_crlf_bytes": 2182
+        },
+        "acf-mandate": {
+          "body_lf_bytes": 9804,
+          "body_crlf_bytes": 9949
+        },
+        "acf-setup": {
+          "body_lf_bytes": 20300,
+          "body_crlf_bytes": 20617
+        },
+        "adversarial-design-review": {
+          "body_lf_bytes": 21501,
+          "body_crlf_bytes": 21940
+        },
+        "architecture-review": {
+          "body_lf_bytes": 18901,
+          "body_crlf_bytes": 19281
+        },
+        "post-merge-housekeeping": {
+          "body_lf_bytes": 22611,
+          "body_crlf_bytes": 23051
+        },
+        "responding-to-adversarial-review": {
+          "body_lf_bytes": 13726,
+          "body_crlf_bytes": 13970
+        }
       },
-      "acf-setup": {
-        "body_lf_bytes": 20300,
-        "body_crlf_bytes": 20617
-      },
-      "adversarial-design-review": {
-        "body_lf_bytes": 21500,
-        "body_crlf_bytes": 21938
-      },
-      "architecture-review": {
-        "body_lf_bytes": 18901,
-        "body_crlf_bytes": 19281
-      },
-      "post-merge-housekeeping": {
-        "body_lf_bytes": 22129,
-        "body_crlf_bytes": 22560
-      },
-      "responding-to-adversarial-review": {
-        "body_lf_bytes": 13726,
-        "body_crlf_bytes": 13970
-      }
+      "gate_verification_pass_lines": [
+        410,
+        420
+      ],
+      "housekeeping_keeps_when_not_to_use": true
     },
     "validate": {
       "default": {
@@ -172,9 +249,14 @@
           ]
         }
       },
-      "approval_prompt_on_run_command": {
+      "approval_prompt_on_agy_payload": {
         "exit_code": 0,
         "stdout": "",
+        "stderr": ""
+      },
+      "posttooluse_gate_on_agy_payload": {
+        "exit_code": 0,
+        "stdout": "ACF PostToolUse gate: no findings.",
         "stderr": ""
       }
     }
@@ -192,7 +274,7 @@
     "tool_steps": [
       {
         "state": "DONE",
-        "output": "Created At: 2026-11-30T13:57:40-05:00\nCompleted At: 2026-11-30T13:57:41-05:00\nCommand exited with code 0.\n\nNo output from the command.",
+        "output": "Created At: 2026-11-30T20:55:36-05:00\nCompleted At: 2026-11-30T20:55:38-05:00\nCommand exited with code 0.\n\nNo output from the command.",
         "error": null
       }
     ],

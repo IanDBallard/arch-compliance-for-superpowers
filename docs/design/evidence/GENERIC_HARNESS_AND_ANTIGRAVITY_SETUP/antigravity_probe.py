@@ -6,9 +6,9 @@ Run from the repository root (or worktree root), passing the `agy` executable pa
 
 Writes UTF-8 JSON (no BOM, no shell stdout redirection) directly to the output path with user/repo/temp paths scrubbed:
 1. Invoking process environment (`ANTIGRAVITY_AGENT`, `ANTIGRAVITY_LS_VERSION`, `CLAUDE_CODE_CHILD_SESSION`) and `sys.stdin/stdout/stderr.isatty()` without shell redirection.
-2. Windows/OS `os.devnull` (`NUL`) (`isatty()` vs `readline()`), Windows `GetConsoleMode(stdin)` vs `CONIN$`, Git for Windows `MinTTY` install option, PowerShell `PYTHONUTF8=1` failure (`CommandNotFoundException`), and `python -X utf8`.
-3. `agy plugin validate --json` and `--strict --json` on a staged copy of `plugins/arch-compliance` carrying `.antigravity-plugin/plugin.json`, no `rules/`, and the `< 24,000`-byte split `SKILL.md` + `reference.md` files.
-4. `agy plugin install` into an isolated temporary `HOME`/`USERPROFILE` (verifying `profiles/` copy and byte-identity across `skills/` and `scripts/check_installed_skills.py`), plus `agy plugin import` on the raw Claude plugin (recording the converted fail-open `hooks.json` and `approval_prompt.py`'s silent allow on `"run_command"`).
+2. Windows/OS `os.devnull` (`NUL`) (`isatty()` vs `readline()`), empty-pipe and piped-stdio confirmation (`sys.stdout.flush()` + `stderr` prompt + `sys.stdin.readline()`), Windows `GetConsoleMode(stdin)` vs `CONIN$`, Git for Windows `MinTTY` install option, PowerShell `PYTHONUTF8=1` failure (`CommandNotFoundException`), and `subprocess._text_encoding()` + child Python `utf8_mode` across default, `python -X utf8`, and `PYTHONUTF8=1`.
+3. `agy plugin validate --json` on the unsplit staged copy (recording `> 24,000`-byte truncation warnings) and `--json` / `--strict --json` after splitting `SKILL.md` + `reference.md` under `24,000` CRLF bytes.
+4. `agy plugin install` into an isolated temporary `HOME`/`USERPROFILE` (verifying `profiles/` copy and byte-identity across `skills/` and `scripts/check_installed_skills.py`), plus `agy plugin import` on the raw Claude plugin (recording the converted fail-open `hooks.json` and silent allow of `approval_prompt.py` / `posttooluse_gate.py` on Antigravity's `{"toolCall": ...}` payload).
 5. Headless `agy -p` run (`unsandboxed_gate`) recording workspace `AGENTS.md` vs `CLAUDE.md` rule loading (without file-read tool calls), `CLAUDE_CODE_CHILD_SESSION`, `ANTIGRAVITY_AGENT`, `isatty()`, and `python -X utf8 -m acf.cli_check_diff --base main --call-site precommit`.
 """
 
@@ -77,44 +77,50 @@ def _scrub(text: str, *, extra_paths: list[tuple[Path, str]] | None = None) -> s
     return out
 
 
-def _split_oversized_skills(staged: Path) -> dict[str, dict[str, int]]:
+def _split_oversized_skills(staged: Path) -> dict[str, object]:
     gate_dir = staged / "skills" / "adversarial-design-review"
     gate_lines = (gate_dir / "SKILL.md").read_text(encoding="utf-8").splitlines()
     gate_ref = "\n".join(
         ["# /adversarial-design-review — Reference", ""]
-        + gate_lines[326:361]
+        + gate_lines[326:360]
         + [""]
         + gate_lines[473:]
     ) + "\n"
     gate_skill = "\n".join(
         gate_lines[:326]
         + ["Read `reference.md` for the pinned predictor definitions."]
-        + gate_lines[361:473]
+        + gate_lines[360:473]
         + ["## Failure modes", "", "Read `reference.md` for the controller failure-modes summary table."]
     ) + "\n"
     (gate_dir / "SKILL.md").write_text(gate_skill, encoding="utf-8")
     (gate_dir / "reference.md").write_text(gate_ref, encoding="utf-8")
 
+    gate_post_lines = gate_skill.splitlines()
+    vp_start = next(
+        i + 1 for i, ln in enumerate(gate_post_lines) if ln.startswith("**A verification pass writes no ledger record.**")
+    )
+    vp_end = next(i + 1 for i in range(vp_start - 1, len(gate_post_lines)) if gate_post_lines[i] == "a pass.")
+
     hk_dir = staged / "skills" / "post-merge-housekeeping"
     hk_lines = (hk_dir / "SKILL.md").read_text(encoding="utf-8").splitlines()
+    hk_intro = list(hk_lines[:35])
+    hk_intro[33] = hk_intro[33].replace("named below", "named in `reference.md`")
     hk_ref = "\n".join(
         ["# Post-Merge Housekeeping — Reference", "", "## Host declarations table", ""]
         + hk_lines[35:51]
         + ["", "## Ledger amendment provenance", ""]
         + hk_lines[376:396]
         + [""]
-        + hk_lines[465:]
+        + hk_lines[465:492]
     ) + "\n"
     hk_skill = "\n".join(
-        hk_lines[:35]
+        hk_intro
         + ["Read `reference.md` for the per-declaration owner table."]
         + hk_lines[51:376]
-        + [
-            "Read `reference.md` for single-source `dispatch_commit_sha` "
-            "(highest `(int(N), YYYY-MM-DD)` excluding `_response_` files) and counter-provenance rules."
-        ]
+        + ["Read `reference.md` for single-source `dispatch_commit_sha` and counter-provenance rules."]
         + hk_lines[396:465]
-        + ["", "## Rationalizations, Red Flags, and Exclusions", "", "Read `reference.md` before skipping any check above."]
+        + ["## Rationalizations and Red Flags", "", "Read `reference.md` for rationalizations and red flags.", ""]
+        + hk_lines[492:]
     ) + "\n"
     (hk_dir / "SKILL.md").write_text(hk_skill, encoding="utf-8")
     (hk_dir / "reference.md").write_text(hk_ref, encoding="utf-8")
@@ -128,7 +134,11 @@ def _split_oversized_skills(staged: Path) -> dict[str, dict[str, int]]:
             "body_lf_bytes": len(body.encode("utf-8")),
             "body_crlf_bytes": len(body.replace("\n", "\r\n").encode("utf-8")),
         }
-    return sizes
+    return {
+        "sizes": sizes,
+        "gate_verification_pass_lines": [vp_start, vp_end],
+        "housekeeping_keeps_when_not_to_use": "## When NOT to use" in hk_skill,
+    }
 
 
 def probe_validate_and_install(agy: Path) -> dict[str, object]:
@@ -154,7 +164,20 @@ def probe_validate_and_install(agy: Path) -> dict[str, object]:
         (manifest_dir / "plugin.json").write_text(
             json.dumps(PROPOSED_MANIFEST, indent=2) + "\n", encoding="utf-8"
         )
-        skill_sizes = _split_oversized_skills(staged)
+        unsplit_proc = subprocess.run(
+            [os.fspath(agy), "plugin", "validate", os.fspath(staged), "--json"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+        )
+        validate_unsplit = {
+            "exit_code": unsplit_proc.returncode,
+            "report": json.loads(_scrub(unsplit_proc.stdout, extra_paths=[(tmp, "<tmp>")])),
+            "stderr": _scrub(unsplit_proc.stderr.strip(), extra_paths=[(tmp, "<tmp>")]),
+        }
+
+        split_info = _split_oversized_skills(staged)
 
         validate_results: dict[str, object] = {}
         for label, flags in (("default", ["--json"]), ("strict", ["--strict", "--json"])):
@@ -218,12 +241,15 @@ def probe_validate_and_install(agy: Path) -> dict[str, object]:
         converted_hooks = (
             json.loads(imp_hooks_path.read_text(encoding="utf-8")) if imp_hooks_path.is_file() else None
         )
+        # Feed Antigravity's documented hook payload shape (`{"toolCall": {"name": ..., "args": ...}}`)
         hook_probe_proc = subprocess.run(
             [sys.executable, os.fspath(PLUGIN_SRC / "hooks" / "approval_prompt.py")],
             input=json.dumps(
                 {
-                    "tool_name": "run_command",
-                    "tool_input": {"CommandLine": "acf-allow --fingerprint deadbeef"},
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {"CommandLine": "acf-allow --fingerprint deadbeef"},
+                    }
                 }
             ),
             capture_output=True,
@@ -231,9 +257,29 @@ def probe_validate_and_install(agy: Path) -> dict[str, object]:
             encoding="utf-8",
             check=False,
         )
+        posttool_repo = tmp / "posttool_repo"
+        posttool_repo.mkdir()
+        _seed_scratch_repo(posttool_repo)
+        posttool_probe_proc = subprocess.run(
+            [sys.executable, os.fspath(PLUGIN_SRC / "hooks" / "posttooluse_gate.py")],
+            input=json.dumps(
+                {
+                    "toolCall": {
+                        "name": "write_to_file",
+                        "args": {"TargetFile": "app.py"},
+                    }
+                }
+            ),
+            cwd=posttool_repo,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+        )
 
         return {
-            "skill_body_sizes": skill_sizes,
+            "validate_unsplit": validate_unsplit,
+            "skill_split": split_info,
             "validate": validate_results,
             "isolated_install": {
                 "exit_code": inst_proc.returncode,
@@ -252,10 +298,15 @@ def probe_validate_and_install(agy: Path) -> dict[str, object]:
                 "exit_code": imp_proc.returncode,
                 "stdout": _scrub(imp_proc.stdout.strip(), extra_paths=[(tmp, "<tmp>")]),
                 "converted_hooks_json": converted_hooks,
-                "approval_prompt_on_run_command": {
+                "approval_prompt_on_agy_payload": {
                     "exit_code": hook_probe_proc.returncode,
                     "stdout": hook_probe_proc.stdout.strip(),
                     "stderr": hook_probe_proc.stderr.strip(),
+                },
+                "posttooluse_gate_on_agy_payload": {
+                    "exit_code": posttool_probe_proc.returncode,
+                    "stdout": posttool_probe_proc.stdout.strip(),
+                    "stderr": posttool_probe_proc.stderr.strip(),
                 },
             },
         }
@@ -293,18 +344,84 @@ def probe_stdio_and_utf8() -> dict[str, object]:
         )
         devnull_child_result = json.loads(res_file.read_text(encoding="utf-8"))
 
-    utf8_proc = subprocess.run(
+    empty_pipe_proc = subprocess.run(
         [
             sys.executable,
-            "-X",
-            "utf8",
             "-c",
-            "import json, locale, sys; print(json.dumps({'utf8_mode': sys.flags.utf8_mode, 'encoding': locale.getencoding()}))",
+            (
+                "import json, sys; print(json.dumps({"
+                "'stdin_tty': sys.stdin.isatty(), "
+                "'stdout_tty': sys.stdout.isatty(), "
+                "'stdin_readline': sys.stdin.readline()"
+                "}))"
+            ),
         ],
+        input="",
         capture_output=True,
         text=True,
         encoding="utf-8",
-        env={k: v for k, v in os.environ.items() if k != "PYTHONUTF8"},
+        check=True,
+    )
+
+    piped_confirm_proc = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            (
+                "import json, sys; "
+                "print('describe_approval_preview'); "
+                "sys.stdout.flush(); "
+                "print('Type deadbeef to approve: ', end='', file=sys.stderr, flush=True); "
+                "line = sys.stdin.readline().strip(); "
+                "print(json.dumps({'stdin_tty': sys.stdin.isatty(), 'stdout_tty': sys.stdout.isatty(), "
+                "'stdout_line_buffering': sys.stdout.line_buffering, 'matched': line == 'deadbeef', 'read': line}))"
+            ),
+        ],
+        input="deadbeef\n",
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+    )
+    piped_stdout_lines = piped_confirm_proc.stdout.strip().splitlines()
+    piped_confirm_result = {
+        "stdout_lines_count": len(piped_stdout_lines),
+        "first_stdout_line": piped_stdout_lines[0] if piped_stdout_lines else "",
+        "stderr_prompt": piped_confirm_proc.stderr,
+        "result": json.loads(piped_stdout_lines[-1]) if piped_stdout_lines else None,
+    }
+
+    utf8_snippet = (
+        "import json, subprocess, sys; "
+        "child = subprocess.run([sys.executable, '-c', 'import sys; print(sys.flags.utf8_mode)'], "
+        "capture_output=True, text=True, check=True); "
+        "print(json.dumps({'utf8_mode': sys.flags.utf8_mode, "
+        "'subprocess_text_encoding': subprocess._text_encoding(), "
+        "'child_python_utf8_mode': int(child.stdout.strip())}))"
+    )
+    base_env = {k: v for k, v in os.environ.items() if k != "PYTHONUTF8"}
+    utf8_plain = subprocess.run(
+        [sys.executable, "-c", utf8_snippet],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        env=base_env,
+        check=True,
+    )
+    utf8_dash_x = subprocess.run(
+        [sys.executable, "-X", "utf8", "-c", utf8_snippet],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        env=base_env,
+        check=True,
+    )
+    utf8_env = subprocess.run(
+        [sys.executable, "-c", utf8_snippet],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        env={**base_env, "PYTHONUTF8": "1"},
         check=True,
     )
     win32_details: dict[str, object] = {}
@@ -356,7 +473,13 @@ def probe_stdio_and_utf8() -> dict[str, object]:
         "devnull_stdout_isatty": nul_out_tty,
         "devnull_readline": nul_readline,
         "devnull_subprocess": devnull_child_result,
-        "python_dash_X_utf8": json.loads(utf8_proc.stdout.strip()),
+        "empty_pipe_subprocess": json.loads(empty_pipe_proc.stdout.strip()),
+        "piped_stdio_confirmation": piped_confirm_result,
+        "python_utf8_modes": {
+            "default": json.loads(utf8_plain.stdout.strip()),
+            "dash_X_utf8": json.loads(utf8_dash_x.stdout.strip()),
+            "PYTHONUTF8_1": json.loads(utf8_env.stdout.strip()),
+        },
         "win32_console_and_shells": win32_details,
     }
 
@@ -410,7 +533,7 @@ def probe_cli_unsandboxed_gate(agy: Path) -> dict[str, object]:
                 prompt,
                 "--dangerously-skip-permissions",
                 "--model",
-                "gemini-3.8-flash-low",
+                "Gemini 4 Carbon (Low)",
                 "--disable-slash-commands",
                 "--output-format",
                 "stream-json",
