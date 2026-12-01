@@ -14,11 +14,11 @@ RESPOND = SKILLS / "responding-to-adversarial-review"
 HOUSEKEEPING = SKILLS / "post-merge-housekeeping"
 REVIEW_SKILL = SKILLS / "architecture-review" / "SKILL.md"
 FILES = [
-    GATE / "SKILL.md", GATE / "claims" / "extraction.md",
+    GATE / "SKILL.md", GATE / "reference.md", GATE / "claims" / "extraction.md",
     GATE / "reviewers" / "compliance.md", GATE / "reviewers" / "hardening.md",
     GATE / "reviewers" / "refuter.md", GATE / "reviewers" / "sweeper.md",
     RESPOND / "SKILL.md",
-    HOUSEKEEPING / "SKILL.md",
+    HOUSEKEEPING / "SKILL.md", HOUSEKEEPING / "reference.md",
 ]
 RULES_DIR = SKILLS / "architecture-review" / "rules"
 REVIEW_PY = Path(__file__).resolve().parents[1] / "python" / "acf" / "review"
@@ -60,7 +60,7 @@ def _python_bodies() -> list[tuple[str, str]]:
     return bodies
 
 
-def test_the_seven_files_moved():
+def test_the_gated_prose_files_exist():
     missing = [p.as_posix() for p in FILES if not p.is_file()]
     assert missing == []
 
