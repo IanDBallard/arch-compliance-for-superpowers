@@ -8,6 +8,8 @@
 
 **Tech Stack:** Python 3.11+ (`tomllib`, `pytest`, `pyyaml`), Markdown / Agent Skills (`SKILL.md`), Antigravity plugin schema v1 (`agy plugin validate`, `agy plugin install`), POSIX `sh` / PowerShell.
 
+**Merged:** PR #72, commit 99cabce, 2026-12-01, tag 0.3.6.
+
 **Spec:** `docs/design/GENERIC_HARNESS_AND_ANTIGRAVITY_SETUP.md` (`Approved (v4)`, `CLEARED_WITH_ABSORPTIONS` at `5582c7e6580f75c97027779b4c5ad777a9f0c727`).
 
 ## Global Constraints
@@ -41,7 +43,7 @@
 **Interfaces:**
 - Produces: `plugins/arch-compliance/.antigravity-plugin/plugin.json` (`version: "0.3.6"`), `pyproject.toml` (`version = "0.3.6"`), `plugins/arch-compliance/.claude-plugin/plugin.json` (`version: "0.3.6"`), and `test_antigravity_plugin.py` pinning schema keys, absent stray files, and file-to-file parity.
 
-- [ ] **Step 1: Write the failing test in `plugins/arch-compliance/tests/test_antigravity_plugin.py`**
+- [x] **Step 1: Write the failing test in `plugins/arch-compliance/tests/test_antigravity_plugin.py`**
 
 ```python
 from __future__ import annotations
@@ -105,12 +107,12 @@ def test_manifest_version_and_metadata_parity() -> None:
         assert claude[field] == agy[field], f"metadata mismatch on {field!r}"
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `python -X utf8 -m pytest plugins/arch-compliance/tests/test_antigravity_plugin.py -v`
 Expected: FAIL (`missing .../.antigravity-plugin/plugin.json`).
 
-- [ ] **Step 3: Create `plugins/arch-compliance/.antigravity-plugin/plugin.json` and update `pyproject.toml` + `.claude-plugin/plugin.json`**
+- [x] **Step 3: Create `plugins/arch-compliance/.antigravity-plugin/plugin.json` and update `pyproject.toml` + `.claude-plugin/plugin.json`**
 
 Create `plugins/arch-compliance/.antigravity-plugin/plugin.json`:
 ```json
@@ -140,12 +142,12 @@ Update `plugins/arch-compliance/.claude-plugin/plugin.json:3-4`:
   "description": "Architecture Compliance Framework companion for Superpowers.",
 ```
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `python -X utf8 -m pytest plugins/arch-compliance/tests/test_antigravity_plugin.py plugins/arch-compliance/tests/test_packaging.py -v`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add pyproject.toml plugins/arch-compliance/.claude-plugin/plugin.json plugins/arch-compliance/.antigravity-plugin/plugin.json plugins/arch-compliance/tests/test_antigravity_plugin.py
@@ -171,7 +173,7 @@ git commit -m "feat(plugin): add Antigravity v1 manifest, bump to 0.3.6, and pin
   - `acf.cli_allow._revoke(repo: Path, *, require_confirm: bool = True) -> int`
   - `acf.approval.APPROVAL_CHANNEL_TEXT = "at a permission prompt the user answers or in the user's own terminal"`
 
-- [ ] **Step 1: Add the failing tests in `test_cli_allow.py` and `test_hooks.py`, and patch `conftest.py`**
+- [x] **Step 1: Add the failing tests in `test_cli_allow.py` and `test_hooks.py`, and patch `conftest.py`**
 
 In `plugins/arch-compliance/tests/conftest.py:10-19`, add `monkeypatch.setattr("acf.cli_allow._read_confirmation", lambda expected, prompt: True)` after `monkeypatch.delenv("CLAUDE_CODE_CHILD_SESSION", raising=False)` (note: this line takes effect once `_read_confirmation` exists in Step 3; write the new tests first).
 
@@ -262,12 +264,12 @@ def test_subprocess_devnull_and_empty_pipe_refuse(tmp_path: Path) -> None:
 In `plugins/arch-compliance/tests/test_hooks.py:545-561` (`test_gate_unapproved_hook_skips_host_rows_with_notice`):
 - Import `APPROVAL_CHANNEL_TEXT` from `acf.approval` and assert `APPROVAL_CHANNEL_TEXT in context` and `APPROVAL_CHANNEL_TEXT in out["systemMessage"]`.
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `python -X utf8 -m pytest plugins/arch-compliance/tests/test_cli_allow.py plugins/arch-compliance/tests/test_hooks.py -k "outside_claude or subprocess_devnull or unapproved_hook" -v`
 Expected: FAIL (`ImportError: cannot import name 'APPROVAL_CHANNEL_TEXT'` / `AttributeError: module 'acf.cli_allow' has no attribute '_read_confirmation'`).
 
-- [ ] **Step 3: Implement `_read_confirmation`, `APPROVAL_CHANNEL_TEXT`, and hook updates**
+- [x] **Step 3: Implement `_read_confirmation`, `APPROVAL_CHANNEL_TEXT`, and hook updates**
 
 In `plugins/arch-compliance/python/acf/cli_allow.py`:
 - Update docstring (`:1-7`) to state both approval channels (Claude Code permission prompt behind `approval_prompt.py`, or user's own terminal with flushed-stdout typed confirmation on `sys.stdin`).
@@ -308,12 +310,12 @@ In `plugins/arch-compliance/hooks/approval_prompt.py:4-5`:
 - Update docstring sentence to:
   `In Claude Code, an agent may start ``acf-allow`` and only the user's answer at the permission prompt lets it run (outside Claude Code, ``acf-allow`` requires a typed confirmation token on ``stdin``).`
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `python -X utf8 -m pytest plugins/arch-compliance/tests/test_cli_allow.py plugins/arch-compliance/tests/test_cli_approval_status.py plugins/arch-compliance/tests/test_approval.py plugins/arch-compliance/tests/test_approval_prompt.py plugins/arch-compliance/tests/test_hooks.py plugins/arch-compliance/tests/test_diff_cli.py -v`
 Expected: ALL PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add plugins/arch-compliance/python/acf/cli_allow.py plugins/arch-compliance/python/acf/approval.py plugins/arch-compliance/hooks/posttooluse_gate.py plugins/arch-compliance/hooks/approval_prompt.py plugins/arch-compliance/tests/conftest.py plugins/arch-compliance/tests/test_cli_allow.py plugins/arch-compliance/tests/test_hooks.py
@@ -336,7 +338,7 @@ git commit -m "fix(approval): require flushed-stdout stdin confirmation outside 
 **Interfaces:**
 - Produces: `adversarial-design-review/reference.md`, `post-merge-housekeeping/reference.md`, bounded `< 24,000` CRLF-byte `SKILL.md` bodies across all 7 skills (with `## When NOT to use` retained in `post-merge-housekeeping/SKILL.md` and verification-pass at `adversarial-design-review/SKILL.md:410-420`), pinned by `test_adr_skill_invariants.py` and `test_adr_skill_prose.py`.
 
-- [ ] **Step 1: Widen `test_adr_skill_invariants.py` and `test_adr_skill_prose.py` (failing tests first)**
+- [x] **Step 1: Widen `test_adr_skill_invariants.py` and `test_adr_skill_prose.py` (failing tests first)**
 
 In `plugins/arch-compliance/tests/test_adr_skill_invariants.py`:
 - Import `yaml`.
@@ -362,12 +364,12 @@ def test_every_skill_has_valid_yaml_frontmatter_and_bounded_body() -> None:
 In `plugins/arch-compliance/tests/test_adr_skill_prose.py:16-22,63`:
 - Append `GATE / "reference.md"` and `HOUSEKEEPING / "reference.md"` to `FILES`, and rename `test_the_seven_files_moved` (`:63`) to `test_the_gated_prose_files_exist`.
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `python -X utf8 -m pytest plugins/arch-compliance/tests/test_adr_skill_invariants.py plugins/arch-compliance/tests/test_adr_skill_prose.py -v`
 Expected: FAIL (`adversarial-design-review/SKILL.md body is 25905 CRLF bytes`, `post-merge-housekeeping/SKILL.md body is 28552 CRLF bytes`, missing `reference.md`).
 
-- [ ] **Step 3: Perform the exact skill splits and update `test_adr_ledger.py:137-138`**
+- [x] **Step 3: Perform the exact skill splits and update `test_adr_ledger.py:137-138`**
 
 - `plugins/arch-compliance/skills/adversarial-design-review/`:
   - Move `SKILL.md:327-360` (preserving blank line `:361`) and `:474-488` into `reference.md`.
@@ -379,12 +381,12 @@ Expected: FAIL (`adversarial-design-review/SKILL.md body is 25905 CRLF bytes`, `
   - Replace `:36-51` with `Read \`reference.md\` for the per-declaration owner table.`; `:377-396` with bare pointer `Read \`reference.md\` for single-source \`dispatch_commit_sha\` and counter-provenance rules.`; and `:466-492` with `## Rationalizations and Red Flags\n\nRead \`reference.md\` for rationalizations and red flags.\n` immediately before `## When NOT to use`.
 - `plugins/arch-compliance/tests/test_adr_ledger.py:137-138`: update `(SKILL.md)` to `(reference.md)`.
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `python -X utf8 -m pytest plugins/arch-compliance/tests/test_adr_skill_invariants.py plugins/arch-compliance/tests/test_adr_skill_prose.py plugins/arch-compliance/tests/test_adr_ledger.py -v`
 Expected: ALL PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add plugins/arch-compliance/skills/adversarial-design-review/ plugins/arch-compliance/skills/post-merge-housekeeping/ plugins/arch-compliance/tests/test_adr_skill_invariants.py plugins/arch-compliance/tests/test_adr_skill_prose.py plugins/arch-compliance/tests/test_adr_ledger.py
@@ -403,7 +405,7 @@ git commit -m "refactor(skills): split oversized SKILL.md reference tables under
 - Consumes: `acf-allow` confirmation behavior from Task 2; `< 24,000` CRLF byte guard from Task 3.
 - Produces: Cross-harness `/acf-approve` (Claude permission prompt vs unhooked terminal typed-confirmation instructions) and `/acf-setup` (Steps 1, 2, 4, new 6c `<host>/AGENTS.md` pointer, Step 7 Antigravity/sandbox note, Step 8 `## Local verification` in `<host>/config/architecture/ARCHITECTURE.md`), while preserving the five `permissions.ask` tokens (`:25`) and POSIX `sh` pre-push snippet (`:250-259`).
 
-- [ ] **Step 1: Update `plugins/arch-compliance/skills/acf-approve/SKILL.md`**
+- [x] **Step 1: Update `plugins/arch-compliance/skills/acf-approve/SKILL.md`**
 
 Apply §5.3 edits:
 - Update heading (`:6`) and intro (`:8`) to state both channels (Claude Code permission prompt, or running `acf-allow --fingerprint <hex>` and typing `<hex[:8]>` in the user's own terminal).
@@ -412,7 +414,7 @@ Apply §5.3 edits:
   - **Antigravity and other harnesses without the `PreToolUse` approval hook**: never run `acf-allow`, never pipe input to it, never set `CLAUDE_CODE_CHILD_SESSION`; print `acf-allow --fingerprint <hex>` (plus `--repo <path>` when needed) and tell the user to run it in their own terminal and type `<hex[:8]>`, then stop.
 - Update Notes (`:33`) for `acf-allow --revoke` (permission prompt in Claude Code; prompts for `revoke` on `stdin` outside Claude Code).
 
-- [ ] **Step 2: Update `plugins/arch-compliance/skills/acf-setup/SKILL.md`**
+- [x] **Step 2: Update `plugins/arch-compliance/skills/acf-setup/SKILL.md`**
 
 Apply §5.4's five targeted updates while keeping total body `< 24,000` CRLF bytes:
 1. **Prerequisite & Step 1 (`:10`, `:16`, `:30-36`)**: Name Superpowers install across Claude Code, Antigravity (`superpowers@antigravity-plugins-partners` / `agy plugin install https://github.com/obra/superpowers`), and generic Agent-Skills harnesses; warn never to run `agy plugin import` on `arch-compliance`.
@@ -422,12 +424,12 @@ Apply §5.4's five targeted updates while keeping total body `< 24,000` CRLF byt
 5. **Step 7 & Step 8**: Keep `.acf/enabled` scoped to Claude hooks and preserve the five `permissions.ask` tokens + POSIX `sh` pre-push snippet; add `### Antigravity and hookless harnesses` (including terminal sandbox note); in Step 8, after the CLI probe (`:216`) confirms active sites, offer (on confirmation) to write `## Local verification` into `<host>/config/architecture/ARCHITECTURE.md` for confirmed active site(s) only (omitting `--trusted-checkout`, never emitting `--call-site precommit` on `[ci]`-only hosts), noting `--mode worktree`/`--mode staged` and `python -X utf8` vs `PYTHONUTF8=1` for child Python detectors.
 - Note the new line number of the by-eye anchor check in Step 6 (formerly `:137`) for Task 6 (`ARCHITECTURE.md:311`).
 
-- [ ] **Step 3: Verify tests and byte bound pass**
+- [x] **Step 3: Verify tests and byte bound pass**
 
 Run: `python -X utf8 -m pytest plugins/arch-compliance/tests/test_adr_skill_invariants.py plugins/arch-compliance/tests/test_approval_prompt.py tests/test_acf_setup_wiring.py -v`
 Expected: ALL PASS (including `acf-setup/SKILL.md` `< 24,000` CRLF bytes).
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add plugins/arch-compliance/skills/acf-approve/SKILL.md plugins/arch-compliance/skills/acf-setup/SKILL.md
@@ -447,7 +449,7 @@ git commit -m "feat(skills): make acf-approve and acf-setup cross-harness"
 **Interfaces:**
 - Produces: Root `AGENTS.md` (canonical session-process rules), one-line `CLAUDE.md` (`@AGENTS.md`), updated `scripts/check_installed_skills.py` docstring, and `test_agents_md_and_claude_md_single_source` in `tests/test_self_host.py`.
 
-- [ ] **Step 1: Add the failing test in `tests/test_self_host.py`**
+- [x] **Step 1: Add the failing test in `tests/test_self_host.py`**
 
 ```python
 def test_agents_md_and_claude_md_single_source() -> None:
@@ -468,23 +470,23 @@ def test_agents_md_and_claude_md_single_source() -> None:
     assert claude_md.read_text(encoding="utf-8").strip() == "@AGENTS.md"
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `python -X utf8 -m pytest tests/test_self_host.py::test_agents_md_and_claude_md_single_source -v`
 Expected: FAIL (`root AGENTS.md missing`).
 
-- [ ] **Step 3: Create `AGENTS.md`, collapse `CLAUDE.md` to `@AGENTS.md`, and update `scripts/check_installed_skills.py:5-10`**
+- [x] **Step 3: Create `AGENTS.md`, collapse `CLAUDE.md` to `@AGENTS.md`, and update `scripts/check_installed_skills.py:5-10`**
 
 - Move `CLAUDE.md:1-40` into `AGENTS.md` with §5.2's four updates (keep namespaced `/arch-compliance:adversarial-design-review <spec>` and `arch-compliance:responding-to-adversarial-review`; point `<INSTALL_PATH>` to `config/architecture/ARCHITECTURE.md` `## Release discipline`; add hookless subagent mandate-propagation and clean-tree pre-completion `python -X utf8 -m acf.cli_check_diff` bullet; update `## Windows note` from `PYTHONUTF8=1` prefixing to `python -X utf8` with the child-Python `PYTHONUTF8=1` note).
 - Replace `CLAUDE.md` with `@AGENTS.md\n`.
 - Update `scripts/check_installed_skills.py:5-10` docstring to point to `config/architecture/ARCHITECTURE.md` `## Release discipline` for `<INSTALL_PATH>` resolution across Claude Code and Antigravity.
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `python -X utf8 -m pytest tests/test_self_host.py tests/test_check_installed_skills.py -v`
 Expected: ALL PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add AGENTS.md CLAUDE.md scripts/check_installed_skills.py tests/test_self_host.py
@@ -505,7 +507,7 @@ git commit -m "feat(self-host): move session rules to root AGENTS.md and import 
 - Consumes: Exact post-edit line numbers from Task 3 (`adversarial-design-review/SKILL.md:410-420`) and Task 4 (`acf-setup/SKILL.md` Step 6 by-eye anchor check line).
 - Produces: Complete v0.3.6 doctrine and user documentation aligned across every surface in spec §5.5, plus full acceptance verification (§8).
 
-- [ ] **Step 1: Update `config/architecture/ARCHITECTURE.md`**
+- [x] **Step 1: Update `config/architecture/ARCHITECTURE.md`**
 
 Apply all §5.5 table updates to `config/architecture/ARCHITECTURE.md`:
 - `:3-15`: Add root `AGENTS.md` (`CLAUDE.md`) to governed surfaces; clarify `PostToolUse` is Claude Code while CI, pre-push, and CLI `acf-check-diff` run across harnesses.
@@ -515,18 +517,18 @@ Apply all §5.5 table updates to `config/architecture/ARCHITECTURE.md`:
 - `:288-300` (`## Release discipline`): Add `.antigravity-plugin/plugin.json`, own the mutually exclusive `<INSTALL_PATH>` and linked-worktree rules, keep tag duty, update `"No row:"` line.
 - `:302-333` (`## Single point of definition`): Update `:311` to the verified post-Task-4 line number of the by-eye anchor check in `acf-setup/SKILL.md`; update `:319-324` for Step 4's dual `npm ci` target; record all five intentional multi-surface copies from spec §5.5.
 
-- [ ] **Step 2: Update `SECURITY.md`, `README.md`, and `docs/guides/SUPERPOWERS_COMPLEMENT.md`**
+- [x] **Step 2: Update `SECURITY.md`, `README.md`, and `docs/guides/SUPERPOWERS_COMPLEMENT.md`**
 
 Apply the exact §5.5 rows for `SECURITY.md:10`, `README.md` (generalized intro, `## Install (Antigravity)` with mutually exclusive `plugins.json` vs `agy plugin install` and no-`agy plugin import` warning, `## Install (Generic Agent-Skills harness)`, scope notes for `adversarial-design-review` / `architecture-review` / `post-merge-housekeeping`, `python -X utf8` + `PYTHONUTF8=1` note, `(in Claude Code)` hook scoping, and `### Upgrading to workflow-generic & Antigravity setup (v0.3.6)`), and `docs/guides/SUPERPOWERS_COMPLEMENT.md`.
 
-- [ ] **Step 3: Commit documentation updates**
+- [x] **Step 3: Commit documentation updates**
 
 ```bash
 git add config/architecture/ARCHITECTURE.md SECURITY.md README.md docs/guides/SUPERPOWERS_COMPLEMENT.md
 git commit -m "docs: align ARCHITECTURE.md, README, SECURITY, and Superpowers guide for v0.3.6"
 ```
 
-- [ ] **Step 4: Run full §8 acceptance verification**
+- [x] **Step 4: Run full §8 acceptance verification**
 
 1. Full `pytest` suite (with POSIX `sh` on `PATH` on Windows):
    ```powershell
