@@ -16,13 +16,13 @@
 
 Unprefixed paths are this repository at `634469f` unless this spec marks them as created by the change.
 
-**Observed on the machine where this draft was written** (not a committed probe of an `arch-compliance` install): a local Cursor plugin named `superpowers` is a real directory at `<home>/.cursor/plugins/local/superpowers`, not a symlink. This spec's install path uses that directory pattern. The implementation probe in §5 confirms it for `arch-compliance` before `config/architecture/ARCHITECTURE.md` is edited. If the probe records a different directory, stop. Revise this sentence and the doctrine bullet to the recorded path. Do not guess a second path in prose or in the test.
+**Observed on the machine where this draft was written** (not a committed probe of an `arch-compliance` install): a local Cursor plugin named `superpowers` is a real directory at `/<home>/.cursor/plugins/local/superpowers`, not a symlink. This spec's install path uses that directory pattern. The implementation probe in §5 confirms it for `arch-compliance` before `config/architecture/ARCHITECTURE.md` is edited. If the probe records a different directory, stop. Revise this sentence and the doctrine bullet to the recorded path. Do not guess a second path in prose or in the test.
 
 **Proposed files created by this change:**
 
 - `plugins/arch-compliance/.cursor-plugin/plugin.json`
 
-`hooks/hooks-cursor.json` is created only when the §5 probe shows the inline `hooks` value does not stop Cursor from registering `hooks/hooks.json`. It is absent in the inline outcome.
+`plugins/arch-compliance/hooks/hooks-cursor.json` is created only when the §5 probe shows the inline `hooks` value does not stop Cursor from registering `hooks/hooks.json`. It is absent in the inline outcome. The manifest value that points at it is `./hooks/hooks-cursor.json`, relative to `plugins/arch-compliance`.
 
 **Asserted-absent after this change, either outcome:**
 
@@ -30,11 +30,11 @@ Unprefixed paths are this repository at `634469f` unless this spec marks them as
 - `plugins/arch-compliance/plugin.json`
 - `.cursor-plugin/marketplace.json` at the repository root
 
-**Paths outside the repository** (`<home>/.cursor/plugins/local/arch-compliance`, `<home>/.acf/approvals.json`) are user-environment paths, not files in this repository.
+**Paths outside the repository** are absolute, written with a leading `/` (`/<home>/.cursor/plugins/local/arch-compliance`, `/<home>/.acf/approvals.json`). They are user-environment paths, not files in this repository.
 
-External documentation cited below:
+External documentation cited below is the same kind of absolute path. Fetch it over https on that host and path.
 
-- Cursor plugin manifest and hook discovery: `https://cursor.com/docs/reference/plugins` — a Cursor plugin manifest is `.cursor-plugin/plugin.json`; when the manifest sets `hooks`, that value replaces folder discovery of `hooks/hooks.json`; `hooks` may be a path or an inline hook config.
+- Cursor plugin manifest and hook discovery: `/cursor.com/docs/reference/plugins` — a Cursor plugin manifest is plugin.json inside a .cursor-plugin directory; when the manifest sets `hooks`, that value replaces folder discovery of `hooks/hooks.json`; `hooks` may be a path or an inline hook config.
 - Cursor hook file shape: schema version 1, a top-level `hooks` object keyed by event name.
 
 ---
@@ -45,7 +45,7 @@ Cursor loads `plugins/arch-compliance` as a local plugin. The manifest's `hooks`
 
 ## 2. Decisions
 
-1. **One manifest, inside the plugin directory.** `plugins/arch-compliance/.cursor-plugin/plugin.json` sits beside `.claude-plugin/plugin.json` and `.antigravity-plugin/plugin.json`. There is no root `.cursor-plugin/marketplace.json`. Marketplace submission is out of scope.
+1. **One manifest, inside the plugin directory.** `plugins/arch-compliance/.cursor-plugin/plugin.json` sits beside `plugins/arch-compliance/.claude-plugin/plugin.json` and `plugins/arch-compliance/.antigravity-plugin/plugin.json`. There is no root `.cursor-plugin/marketplace.json`. Marketplace submission is out of scope.
 2. **The manifest registers no hook events.** The shipped `hooks` value is inline:
 
    ```json
@@ -62,16 +62,16 @@ Cursor loads `plugins/arch-compliance` as a local plugin. The manifest's `hooks`
    }
    ```
 
-   `description` matches `.claude-plugin/plugin.json`. `displayName` matches `.antigravity-plugin/plugin.json`. `name`, `author`, `homepage`, `repository`, and `license` match both. If the §5 probe shows Cursor still registers `hooks/hooks.json`, replace the inline value with `"hooks": "./hooks/hooks-cursor.json"` and add that file as `{ "version": 1, "hooks": {} }`. Re-run the probe. Ship only the shape the passing probe used.
-3. **Approval and Claude hooks are untouched.** `plugins/arch-compliance/python/acf/cli_allow.py`, `plugins/arch-compliance/hooks/approval_prompt.py`, `plugins/arch-compliance/hooks/hooks.json`, `plugins/arch-compliance/hooks/posttooluse_gate.py`, and `plugins/arch-compliance/hooks/inject_constraints.py` are not edited. A Cursor process is outside `CLAUDE_CODE_CHILD_SESSION == "1"`, so the existing typed confirmation applies. The wider unhooked residual in `docs/design/GENERIC_HARNESS_AND_ANTIGRAVITY_SETUP.md` §4 stands: an agent allowed to pipe stdin, prefix `CLAUDE_CODE_CHILD_SESSION=1`, or write `<home>/.acf/approvals.json` can still approve. This spec does not add a hook to narrow that residual.
+   `description` matches `plugins/arch-compliance/.claude-plugin/plugin.json`. `displayName` matches `plugins/arch-compliance/.antigravity-plugin/plugin.json`. `name`, `author`, `homepage`, `repository`, and `license` match both. If the §5 probe shows Cursor still registers `hooks/hooks.json`, replace the inline value with `"hooks": "./hooks/hooks-cursor.json"` and add `plugins/arch-compliance/hooks/hooks-cursor.json` as `{ "version": 1, "hooks": {} }`. Re-run the probe. Ship only the shape the passing probe used.
+3. **Approval and Claude hooks are untouched.** `plugins/arch-compliance/python/acf/cli_allow.py`, `plugins/arch-compliance/hooks/approval_prompt.py`, `plugins/arch-compliance/hooks/hooks.json`, `plugins/arch-compliance/hooks/posttooluse_gate.py`, and `plugins/arch-compliance/hooks/inject_constraints.py` are not edited. A Cursor process is outside `CLAUDE_CODE_CHILD_SESSION == "1"`, so the existing typed confirmation applies. The wider unhooked residual in `docs/design/GENERIC_HARNESS_AND_ANTIGRAVITY_SETUP.md` §4 stands: an agent allowed to pipe stdin, prefix `CLAUDE_CODE_CHILD_SESSION=1`, or write `/<home>/.acf/approvals.json` can still approve. This spec does not add a hook to narrow that residual.
 4. **Name Cursor in the hookless sentences that already exist.** Do not add a procedure.
    - `README.md` gains `## Install (Cursor)` after `## Install (Antigravity)`: install the `acf` package (`pip install -e ".[dev]"`), load the folder `plugins/arch-compliance` as a local Cursor plugin, run `/acf-setup` in the host, and approve host detectors by running the printed `acf-allow --fingerprint <hex>` in the user's own terminal and typing the prefix.
    - `docs/guides/SUPERPOWERS_COMPLEMENT.md` install list gains one Cursor bullet with those same two acts (load `plugins/arch-compliance`, then `/acf-setup`). It does not restate the approval paragraph.
    - `plugins/arch-compliance/skills/acf-setup/SKILL.md` § "Antigravity and hookless harnesses" (`:221-223`) names Cursor in that paragraph: no Cursor hooks are shipped; enforcement is `<host>/AGENTS.md`, `## Local verification`, pre-push, and CI; approval is the user's terminal.
    - `plugins/arch-compliance/skills/acf-approve/SKILL.md:23` names Cursor on the existing unhooked bullet. The bullet's instructions stay: do not run `acf-allow`; print the command; the user types `<hex[:8]>` in their own terminal.
    - Root `AGENTS.md` is not edited. Its hookless bullets already cover a Cursor session.
-5. **Release discipline gains one Cursor bullet and a third manifest.** `config/architecture/ARCHITECTURE.md` `## Release discipline` (`:303-305`) lists `.cursor-plugin/plugin.json` with the other two manifests and `pyproject.toml`. The new bullet, written only after the §5 probe:
-   - **Cursor (local folder install):** `<INSTALL_PATH>` is `<home>/.cursor/plugins/local/arch-compliance` when the probe records that directory. On mismatch, replace that directory from the checkout's `plugins/arch-compliance` and restart the session. A session whose plugin files are already that directory skips `scripts/check_installed_skills.py`.
+5. **Release discipline gains one Cursor bullet and a third manifest.** `config/architecture/ARCHITECTURE.md` `## Release discipline` (`:303-305`) lists `plugins/arch-compliance/.cursor-plugin/plugin.json` with the other two manifests and `pyproject.toml`. The new bullet, written only after the §5 probe:
+   - **Cursor (local folder install):** `<INSTALL_PATH>` is `/<home>/.cursor/plugins/local/arch-compliance` when the probe records that directory. On mismatch, replace that directory from the checkout's `plugins/arch-compliance` and restart the session. A session whose plugin files are already that directory skips `scripts/check_installed_skills.py`.
    - `scripts/check_installed_skills.py` stays path-in, result-out. It does not learn a harness name or resolve `<INSTALL_PATH>`. Its module docstring (`scripts/check_installed_skills.py:7`) names Claude Code and Antigravity only; that sentence gains Cursor so it matches the doctrine list.
    - The "No row" sentence (`:330-331`) says manifest parity is across `pyproject.toml` and the three `plugin.json` manifests, pinned by `plugins/arch-compliance/tests/test_antigravity_plugin.py`.
 6. **Housekeeping keeps one procedure and adds PowerShell only where bash syntax is required.** This is the PowerShell-spelling slice of `docs/design/GENERIC_HARNESS_AND_ANTIGRAVITY_SETUP.md` §9 follow-up 1 (`:397`). The Antigravity `agents/*.md` files and the asynchronous subagent adapter in that follow-up stay there. `plugins/arch-compliance/skills/post-merge-housekeeping/SKILL.md` keeps every existing bash fence. Plain `git` and `gh` lines stay a single fence, and the skill says to run those lines in the current shell. A PowerShell fence is added directly under the bash fence, with the sentence "When the shell is PowerShell, run the powershell block. When the shell is bash, run the bash block.", at these five sites:
@@ -156,9 +156,9 @@ On a Cursor session with the manifest installed from `plugins/arch-compliance`, 
 
 1. The hook config Cursor registered for this plugin, and that `hooks/hooks.json` is not in it.
 2. The directory Cursor created for the local plugin.
-3. Against a repository that has at least one active host detector row: `acf-allow` started from the agent shell with empty stdin reaches the confirmation prompt, exits 1, and `<home>/.acf/approvals.json` gains no approval. A repository with no host rows exits 0 at `cli_allow.py` before reading stdin (`plugins/arch-compliance/python/acf/cli_allow.py:78-80`) and does not satisfy this item.
+3. Against a repository that has at least one active host detector row: `acf-allow` started from the agent shell with empty stdin reaches the confirmation prompt, exits 1, and `/<home>/.acf/approvals.json` gains no approval. A repository with no host rows exits 0 at `cli_allow.py` before reading stdin (`plugins/arch-compliance/python/acf/cli_allow.py:78-80`) and does not satisfy this item.
 
-Write the record under `docs/design/evidence/CURSOR_PACKAGED_PEER/`. The doctrine bullet in Decision 5 is filled from item 2. Item 1 selects inline hooks or `hooks/hooks-cursor.json` under Decision 2. Item 3 confirms the existing unhooked confirmation still refuses an empty agent stdin. A failed item stops the change. It does not soften the manifest, the confirmation, or the doctrine sentence.
+Write the record under `docs/design/evidence/CURSOR_PACKAGED_PEER/`. The doctrine bullet in Decision 5 is filled from item 2. Item 1 selects inline hooks or `plugins/arch-compliance/hooks/hooks-cursor.json` under Decision 2. Item 3 confirms the existing unhooked confirmation still refuses an empty agent stdin. A failed item stops the change. It does not soften the manifest, the confirmation, or the doctrine sentence.
 
 ## 6. Non-goals
 
