@@ -15,6 +15,7 @@ Architecture Compliance Framework (ACF) is a **cross-harness plugin** (Claude Co
      - Register `<abs-path-to-clone>/plugins` in `~/.gemini/config/plugins.json`, **or**
      - Run `agy plugin install ./plugins/arch-compliance`.
    - **Generic Agent-Skills harness:** install `plugins/arch-compliance/skills/` into your harness's skills directory and install the `acf` Python package (`pip install -e ".[dev]"`).
+   - **Cursor:** load the folder `plugins/arch-compliance` as a local Cursor plugin, then run `/acf-setup` in the host.
 3. In the **host** repo, run `/acf-setup` (writes `config/architecture/` including `## Local verification`, `<host>/AGENTS.md` pointer, and `.acf/enabled` for Claude Code hooks).
 
 Do not run `/acf-setup` until Superpowers is installed. ACF is a companion, not a replacement.

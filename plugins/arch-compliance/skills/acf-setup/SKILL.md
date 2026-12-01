@@ -218,9 +218,9 @@ With host rows, the second command skips them (with a notice) until the user has
 
 If `CLAUDE_PLUGIN_ROOT` is unset, use the absolute path to `plugins/arch-compliance` in this marketplace checkout.
 
-### Antigravity and hookless harnesses
+### Antigravity, Cursor, and hookless harnesses
 
-No Antigravity hooks are shipped; `<host>/AGENTS.md` + local/pre-push/CI `acf-check-diff` carry enforcement, and host-detector approval runs in the user's own terminal (`acf-approve`). When `~/.acf/approvals.json`, the editable `acf` checkout/venv, or a linked worktree's git common dir sits outside the workspace, run `acf-check-diff` and `acf-approval-status` outside Antigravity's terminal sandbox.
+No Antigravity or Cursor hooks are shipped; `<host>/AGENTS.md` + `## Local verification`, pre-push, and CI `acf-check-diff` carry enforcement, and host-detector approval runs in the user's own terminal (`acf-approve`). When `~/.acf/approvals.json`, the editable `acf` checkout/venv, or a linked worktree's git common dir sits outside the workspace, run `acf-check-diff` and `acf-approval-status` outside Antigravity's terminal sandbox.
 
 ## Step 8 — Print pre-push / CI snippets and `## Local verification`
 
