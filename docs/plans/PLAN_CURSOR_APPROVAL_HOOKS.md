@@ -10,6 +10,8 @@
 
 **Spec:** `docs/design/CURSOR_APPROVAL_HOOKS.md` (v2 CLEARED_WITH_ABSORPTIONS, 2026-12-01).
 
+**Merged:** PR #79, commit 336fd19, 2026-12-02, tag v0.3.8. The live desktop probe was recorded as partial in PR #80 (43943d2); the open items are in issue #82. PR #81 (7f59067) changed the script contract: the no-needle fast path and a parsed non-approval subject now print `{"permission":"allow"}` and exit 0, because Cursor treats empty stdout as a failure under `failClosed`.
+
 ## File map
 
 - Create: `plugins/arch-compliance/hooks/hooks-cursor.json`
@@ -35,19 +37,19 @@
 
 ### Task 1: Shared needles + Cursor deny script + tests
 
-- [ ] Add `APPROVAL_NEEDLES` to `acf.repo`; update `approval_prompt.py` import.
-- [ ] Implement `approval_deny_cursor.py` per Decision 5–6.
-- [ ] Add `hooks-cursor.json`; point Cursor manifest at it.
-- [ ] Write `test_approval_deny_cursor.py`; update parity + approval_prompt tests.
-- [ ] Bump version to `0.3.8`.
-- [ ] Run targeted pytest.
+- [x] Add `APPROVAL_NEEDLES` to `acf.repo`; update `approval_prompt.py` import.
+- [x] Implement `approval_deny_cursor.py` per Decision 5–6.
+- [x] Add `hooks-cursor.json`; point Cursor manifest at it.
+- [x] Write `test_approval_deny_cursor.py`; update parity + approval_prompt tests.
+- [x] Bump version to `0.3.8`.
+- [x] Run targeted pytest.
 
 ### Task 2: Phase A prose + doctrine
 
-- [ ] Update skills/docs/ARCHITECTURE/GENERIC_HARNESS residual / CURSOR_PACKAGED_PEER status per §4.4.
-- [ ] Write evidence probe.md (unit contract required; live desktop deferred if unavailable).
+- [x] Update skills/docs/ARCHITECTURE/GENERIC_HARNESS residual / CURSOR_PACKAGED_PEER status per §4.4.
+- [x] Write evidence probe.md (unit contract required; live desktop deferred if unavailable).
 
 ### Task 3: Verify + PR
 
-- [ ] Full pytest; clean tree; `acf-check-diff` precommit + ci.
-- [ ] Commit, push `cursor/cursor-approval-hooks-ac90`, open PR.
+- [x] Full pytest; clean tree; `acf-check-diff` precommit + ci.
+- [x] Commit, push `cursor/cursor-approval-hooks-ac90`, open PR.
