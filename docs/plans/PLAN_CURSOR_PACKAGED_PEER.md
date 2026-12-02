@@ -10,6 +10,8 @@
 
 **Spec:** `docs/design/CURSOR_PACKAGED_PEER.md` (verification pass v3 over the v2 full run, user-approved, repo @ `3f3ab0e283cce6b17d2484c2da5fcbf08969093f`).
 
+**Merged:** PR #78, commit 1961989, 2026-12-01, tag v0.3.7. Task 3 was skipped as written: `docs/design/evidence/CURSOR_PACKAGED_PEER/probe.md` item 1 passed on the inline `{ "hooks": {} }` object. PR #79 (0.3.8) later replaced the empty hooks value with `hooks/hooks-cursor.json`; see `docs/plans/PLAN_CURSOR_APPROVAL_HOOKS.md`.
+
 ## File map
 
 - Create: `plugins/arch-compliance/.cursor-plugin/plugin.json` — Cursor manifest. Empty hooks object, or, only after a failed probe, the string `./hooks/hooks-cursor.json`.
@@ -52,7 +54,7 @@ These three resolutions are part of the plan. Implement them as written here.
 - Modify: `plugins/arch-compliance/.claude-plugin/plugin.json` (the `version` field)
 - Modify: `plugins/arch-compliance/.antigravity-plugin/plugin.json` (the `version` field)
 
-- [ ] **Step 1: Extend the parity test so it fails because the Cursor manifest is absent**
+- [x] **Step 1: Extend the parity test so it fails because the Cursor manifest is absent**
 
 In `test_antigravity_plugin.py`, add the path next to the other two:
 
@@ -97,13 +99,13 @@ def test_cursor_manifest_registers_no_hook_events() -> None:
     assert not (REPO_ROOT / ".cursor-plugin" / "marketplace.json").exists()
 ```
 
-- [ ] **Step 2: Run the test and confirm it fails**
+- [x] **Step 2: Run the test and confirm it fails**
 
 Run: `python -X utf8 -m pytest plugins/arch-compliance/tests/test_antigravity_plugin.py::test_manifest_version_and_metadata_parity -v`
 
 Expected: FAIL because `.cursor-plugin/plugin.json` does not exist (`FileNotFoundError`).
 
-- [ ] **Step 3: Bump the three existing version fields and add the manifest**
+- [x] **Step 3: Bump the three existing version fields and add the manifest**
 
 `pyproject.toml` line 3 becomes `version = "0.3.7"`.
 
@@ -125,13 +127,13 @@ Create `plugins/arch-compliance/.cursor-plugin/plugin.json`:
 }
 ```
 
-- [ ] **Step 4: Run both tests and confirm they pass**
+- [x] **Step 4: Run both tests and confirm they pass**
 
 Run: `python -X utf8 -m pytest plugins/arch-compliance/tests/test_antigravity_plugin.py -v`
 
 Expected: PASS, including `test_cursor_manifest_registers_no_hook_events`. The test output does not depend on the digits `0.3.7`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```powershell
 git add -- plugins/arch-compliance/tests/test_antigravity_plugin.py plugins/arch-compliance/.cursor-plugin/plugin.json pyproject.toml plugins/arch-compliance/.claude-plugin/plugin.json plugins/arch-compliance/.antigravity-plugin/plugin.json
@@ -151,7 +153,7 @@ An empty hooks object is what the probe installs, so Claude's hooks.json is not 
 
 Do this on a Cursor session. Do not edit `config/architecture/ARCHITECTURE.md` in this task.
 
-- [ ] **Step 1: Install the plugin directory the observed layout uses**
+- [x] **Step 1: Install the plugin directory the observed layout uses**
 
 ```powershell
 $dest = Join-Path $env:USERPROFILE '.cursor\plugins\local\arch-compliance'
@@ -167,7 +169,7 @@ Get-Content (Join-Path $dest '.cursor-plugin\plugin.json') -Raw
 
 Expected: the attribute check is true, and the hooks field is `{ "hooks": {} }`.
 
-- [ ] **Step 2: Reload Cursor and record what it registered**
+- [x] **Step 2: Reload Cursor and record what it registered**
 
 Run the command palette command `Developer: Reload Window`. Then write `docs/design/evidence/CURSOR_PACKAGED_PEER/probe.md` with these three items filled from the machine, not from this plan:
 
@@ -229,7 +231,7 @@ Item 3 passes only when stderr shows the `Type <8 hex characters> to approve` pr
 
 The `acf.approval_status` module name in the snippet above must be checked against `pyproject.toml` `[project.scripts]` before running. The script name in this repository is `acf-approval-status`. Run that script. If item 1 or item 3 fails, stop. Do not continue to Task 4. Item 1 failing is Task 3. Item 3 failing stops the whole change.
 
-- [ ] **Step 3: Commit the record when all three items pass**
+- [x] **Step 3: Commit the record when all three items pass**
 
 ```powershell
 git add -- docs/design/evidence/CURSOR_PACKAGED_PEER/probe.md
@@ -289,7 +291,7 @@ The inline object did not stop folder discovery, and the probe passed on this fi
 
 Start this task only when `probe.md` has all three items passing. Read item 2. If it is not the user-profile path `.cursor\plugins\local\arch-compliance`, stop and do not invent a second path.
 
-- [ ] **Step 1: List the third manifest and add the Cursor bullet**
+- [x] **Step 1: List the third manifest and add the Cursor bullet**
 
 In `## Release discipline`, change the opening sentence so the version list is `plugins/arch-compliance/.claude-plugin/plugin.json`, `plugins/arch-compliance/.antigravity-plugin/plugin.json`, `plugins/arch-compliance/.cursor-plugin/plugin.json`, and `pyproject.toml`.
 
@@ -305,7 +307,7 @@ Change the "No row" sentence from "the two `plugin.json` manifests" to "the thre
 
 In `## Single point of definition` item (1), add `plugins/arch-compliance/.cursor-plugin/plugin.json` to the manifest list, beside the Claude and Antigravity manifests. Leave the parity pin as `test_antigravity_plugin.py`.
 
-- [ ] **Step 2: Name Cursor in the checker docstring**
+- [x] **Step 2: Name Cursor in the checker docstring**
 
 In `scripts/check_installed_skills.py`, the sentence that names Claude Code and Antigravity gains the word Cursor. The function signature stays one positional path. No branch reads a harness name.
 
@@ -324,7 +326,7 @@ or missing relative path and exits 1.
 """
 ```
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```powershell
 git add -- config/architecture/ARCHITECTURE.md scripts/check_installed_skills.py
@@ -345,7 +347,7 @@ The path is the directory the probe loaded, and the byte check still takes that 
 - Modify: `plugins/arch-compliance/skills/acf-setup/SKILL.md`
 - Modify: `plugins/arch-compliance/skills/acf-approve/SKILL.md`
 
-- [ ] **Step 1: Add the guide bullet that owns the load act**
+- [x] **Step 1: Add the guide bullet that owns the load act**
 
 In `docs/guides/SUPERPOWERS_COMPLEMENT.md`, under `## Install order` item 2, after the Generic Agent-Skills harness bullet, add:
 
@@ -355,7 +357,7 @@ In `docs/guides/SUPERPOWERS_COMPLEMENT.md`, under `## Install order` item 2, aft
 
 Do not copy the approval paragraph at the bottom of that guide into the bullet.
 
-- [ ] **Step 2: Add the README section that points at the guide**
+- [x] **Step 2: Add the README section that points at the guide**
 
 In `README.md`, after `## Install (Antigravity)` and before `## Install (Generic Agent-Skills harness)`, add:
 
@@ -365,7 +367,7 @@ In `README.md`, after `## Install (Antigravity)` and before `## Install (Generic
 Install the `acf` package (`pip install -e ".[dev]"`). Load `plugins/arch-compliance` and run `/acf-setup` as the Cursor bullet in `docs/guides/SUPERPOWERS_COMPLEMENT.md` describes. Approve host detectors by running the printed `acf-allow --fingerprint <hex>` in your own terminal and typing the prefix.
 ```
 
-- [ ] **Step 3: Name Cursor in the two skills**
+- [x] **Step 3: Name Cursor in the two skills**
 
 In `plugins/arch-compliance/skills/acf-setup/SKILL.md`, change the heading `### Antigravity and hookless harnesses` to `### Antigravity, Cursor, and hookless harnesses`.
 
@@ -385,7 +387,7 @@ Leave the following sentence, which is about Antigravity's terminal sandbox, unc
 
 In `plugins/arch-compliance/skills/acf-approve/SKILL.md`, change the unhooked bullet's label from `Antigravity and other harnesses without the PreToolUse approval hook` to `Antigravity, Cursor, and other harnesses without the PreToolUse approval hook`. Leave the instructions: do not run `acf-allow`; print the command; the user types the eight-character prefix in their own terminal.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```powershell
 git add -- docs/guides/SUPERPOWERS_COMPLEMENT.md README.md plugins/arch-compliance/skills/acf-setup/SKILL.md plugins/arch-compliance/skills/acf-approve/SKILL.md
@@ -406,7 +408,7 @@ The guide owns the load act, and the README points at that bullet.
 
 The fences go in `reference.md`. `SKILL.md`'s body is 23,053 CRLF bytes, and the limit is 24,000. The pointers below are the addition that fits.
 
-- [ ] **Step 1: Amend the overview**
+- [x] **Step 1: Amend the overview**
 
 Replace the two sentences that begin `**Platform & host declarations.**` and end at `state which you ran.` Keep the `gh` sentence that follows.
 
@@ -414,7 +416,7 @@ Replace the two sentences that begin `**Platform & host declarations.**` and end
 **Platform & host declarations.** A step with one fence runs that fence in the current shell. A step with a bash fence and a PowerShell fence runs the one that matches the host shell. Default-branch, content-presence, stranded-commit, worktree-prune, and checkout have both spellings; the PowerShell spelling is in `reference.md` under `## PowerShell spelling`. Step 2.5 already has both spellings in this file.
 ```
 
-- [ ] **Step 2: Add one pointer under each of the five bash fences**
+- [x] **Step 2: Add one pointer under each of the five bash fences**
 
 Under each of these fences, and not under any other fence, add the same two sentences:
 
@@ -432,7 +434,7 @@ The five fences, and no others:
 
 Leave `gh run list --branch "$default_branch"` as the single fence it is. Leave the step 2.5 PowerShell process query unchanged. Do not delete any bash fence.
 
-- [ ] **Step 3: Add the five PowerShell blocks to reference.md**
+- [x] **Step 3: Add the five PowerShell blocks to reference.md**
 
 Append this section. Copy it exactly. It contains no backslash characters.
 
@@ -487,7 +489,7 @@ if ($LASTEXITCODE -eq 0) { git -C <main-checkout> pull --ff-only }
 ```
 ````
 
-- [ ] **Step 4: Run the body, backslash, and prose tests**
+- [x] **Step 4: Run the body, backslash, and prose tests**
 
 Run:
 
@@ -505,7 +507,7 @@ When the shell is PowerShell, run the powershell block in `reference.md` under `
 
 The PowerShell blocks stay in `reference.md`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```powershell
 git add -- plugins/arch-compliance/skills/post-merge-housekeeping/SKILL.md plugins/arch-compliance/skills/post-merge-housekeeping/reference.md
@@ -522,7 +524,7 @@ The fences live in reference.md so the skill body stays under the byte limit.
 
 **Files:** none modified in this task.
 
-- [ ] **Step 1: Show that the forbidden files have no diff**
+- [x] **Step 1: Show that the forbidden files have no diff**
 
 ```powershell
 git diff --stat origin/main -- plugins/arch-compliance/python/acf/cli_allow.py plugins/arch-compliance/hooks/approval_prompt.py plugins/arch-compliance/hooks/hooks.json plugins/arch-compliance/hooks/posttooluse_gate.py plugins/arch-compliance/hooks/inject_constraints.py AGENTS.md plugins/arch-compliance/skills/adversarial-design-review plugins/arch-compliance/skills/responding-to-adversarial-review plugins/arch-compliance/skills/architecture-review
@@ -536,7 +538,7 @@ Test-Path plugins/arch-compliance/hooks.json, plugins/arch-compliance/plugin.jso
 
 Expected: three `False` lines. `hooks/hooks-cursor.json` is `False` unless Task 3 landed it.
 
-- [ ] **Step 2: Re-run the tests this change is allowed to affect**
+- [x] **Step 2: Re-run the tests this change is allowed to affect**
 
 ```powershell
 python -X utf8 -m pytest plugins/arch-compliance/tests/test_antigravity_plugin.py plugins/arch-compliance/tests/test_adr_skill_invariants.py plugins/arch-compliance/tests/test_adr_skill_prose.py -v
