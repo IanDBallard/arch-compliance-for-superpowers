@@ -25,12 +25,7 @@ _PYTHON_ROOT = _PLUGIN_ROOT / "python"
 if str(_PYTHON_ROOT) not in sys.path:
     sys.path.insert(0, str(_PYTHON_ROOT))
 
-from acf.repo import STORE_REL
-
-#: A shell command matches on any of these, case-insensitively. ``acf.cli_allow`` is
-#: the module form (``python -m acf.cli_allow``). A file tool's path matches on the
-#: store's file name only.
-APPROVAL_NEEDLES = ("acf-allow", "acf.cli_allow", STORE_REL.name)
+from acf.repo import APPROVAL_NEEDLES, STORE_REL
 
 _SHELL_TOOLS = ("Bash", "PowerShell")
 _FILE_TOOLS = ("Write", "Edit", "MultiEdit", "NotebookEdit")

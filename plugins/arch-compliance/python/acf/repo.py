@@ -18,6 +18,12 @@ from acf.exceptions import AcfInputError
 #: Relative to ``Path.home()``.
 STORE_REL = Path(".acf") / "approvals.json"
 
+#: Substrings that mark an approval act in a shell command (case-insensitive).
+#: ``acf.cli_allow`` is the module form (``python -m acf.cli_allow``). File-tool
+#: subjects match ``STORE_REL.name`` only. Shared by Claude ``approval_prompt.py``
+#: and Cursor ``approval_deny_cursor.py``.
+APPROVAL_NEEDLES = ("acf-allow", "acf.cli_allow", STORE_REL.name)
+
 #: Host-relative directory holding the mandate registry and the doctrine document.
 CONFIG_DIR = Path("config") / "architecture"
 

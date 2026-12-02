@@ -20,7 +20,8 @@ Host detector rows (`detector: <path>.py:<callable>`) run only with a per-user a
 3. Post one message to the user with the repository and its scope, each file's path, SHA-256 and changes, the execution summary, the helper limit and the fingerprint. Say whether anything looks like more than a detector.
 4. Trigger or hand off approval according to the harness:
    - **Claude Code** (`PreToolUse` `approval_prompt.py` active): run `acf-allow --fingerprint <hex>` once, with the fingerprint from step 1. The user answers the permission prompt. The command refuses, writing nothing, unless the repository's current fingerprint equals `<hex>`.
-   - **Antigravity, Cursor, and other harnesses without the `PreToolUse` approval hook**: do **not** run `acf-allow` yourself. Print `acf-allow --fingerprint <hex>` (plus `--repo <path>` when needed) and tell the user to run it in their own terminal and type `<hex[:8]>` at the confirmation prompt, then stop.
+   - **Cursor** (approval deny hooks active): do **not** run `acf-allow` yourself. Print `acf-allow --fingerprint <hex>` (plus `--repo <path>` when needed) and tell the user to run it in their own terminal and type `<hex[:8]>` at the confirmation prompt, then stop. Cursor `beforeShellExecution` / `preToolUse` deny hooks block agent-side approval acts as a fail-closed backstop; they do not replace the typed terminal confirmation.
+   - **Antigravity and other harnesses without an approval hook**: do **not** run `acf-allow` yourself. Print `acf-allow --fingerprint <hex>` (plus `--repo <path>` when needed) and tell the user to run it in their own terminal and type `<hex[:8]>` at the confirmation prompt, then stop.
 5. If the prompt is denied, or the command is refused or blocked, stop. Do not:
    - retry or rephrase the command;
    - pipe input to `acf-allow` or set `CLAUDE_CODE_CHILD_SESSION`;

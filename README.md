@@ -40,7 +40,7 @@ Install the `acf` Python package into your `python` environment (`pip install -e
 
 ## Install (Cursor)
 
-Install the `acf` package (`pip install -e ".[dev]"`). Load `plugins/arch-compliance` and run `/acf-setup` as the Cursor bullet in `docs/guides/SUPERPOWERS_COMPLEMENT.md` describes. Approve host detectors by running the printed `acf-allow --fingerprint <hex>` in your own terminal and typing the prefix.
+Install the `acf` package (`pip install -e ".[dev]"`). Load `plugins/arch-compliance` and run `/acf-setup` as the Cursor bullet in `docs/guides/SUPERPOWERS_COMPLEMENT.md` describes. Cursor deny hooks block agent-side approval acts; approve host detectors by running the printed `acf-allow --fingerprint <hex>` in your own terminal and typing the prefix.
 
 ## Install (Generic Agent-Skills harness)
 
