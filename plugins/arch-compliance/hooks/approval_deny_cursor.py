@@ -79,6 +79,10 @@ def _is_approval_subject(payload: object) -> bool:
     return False
 
 
+def _allow_json() -> str:
+    return json.dumps({"permission": "allow"})
+
+
 def _deny_json() -> str:
     return json.dumps(
         {
@@ -92,10 +96,12 @@ def _deny_json() -> str:
 def main() -> int:
     raw = sys.stdin.buffer.read()
     if not any(needle.encode().lower() in raw.lower() for needle in APPROVAL_NEEDLES):
+        print(_allow_json())
         return 0
     try:
         payload = json.loads(raw.decode("utf-8"))
         if not _is_approval_subject(payload):
+            print(_allow_json())
             return 0
         print(_deny_json())
         return 0

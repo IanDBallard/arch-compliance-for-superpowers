@@ -80,7 +80,7 @@ def test_silent_or_fail_shapes(payload, tmp_path) -> None:
         assert proc.stderr.decode("utf-8").startswith("acf: cursor approval deny hook failed")
         return
     assert proc.returncode == 0
-    assert proc.stdout == b""
+    assert json.loads(proc.stdout.decode("utf-8")) == {"permission": "allow"}
 
 
 def test_malformed_json_with_needle_fails_closed(tmp_path) -> None:
@@ -92,7 +92,7 @@ def test_malformed_json_with_needle_fails_closed(tmp_path) -> None:
 def test_malformed_json_without_needle_passes(tmp_path) -> None:
     proc = run_hook(b"{not json", tmp_path)
     assert proc.returncode == 0
-    assert proc.stdout == b""
+    assert json.loads(proc.stdout.decode("utf-8")) == {"permission": "allow"}
 
 
 def test_hooks_cursor_json_registers_deny_hooks() -> None:
