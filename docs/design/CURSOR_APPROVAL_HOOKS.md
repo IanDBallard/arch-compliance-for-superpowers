@@ -156,6 +156,8 @@ Write `docs/design/evidence/CURSOR_APPROVAL_HOOKS/probe.md`:
 1. **Unit contract (required in CI):** commands that run `test_approval_deny_cursor.py` and the updated parity/approval_prompt tests, with exit 0.
 2. **Live Cursor desktop (preferred):** after installing the local plugin from this branch, record that the plugin's registered hooks are from `hooks-cursor.json` (not Claude `hooks/hooks.json`), and that an agent Shell attempt matching `acf-allow` is denied with the hook message. If the implementation environment has no Cursor desktop, record that fact under item 2 as **deferred** — do not invent results — and do not soften deny/`failClosed` in code. Doctrine path edits that only name the already-probed install directory (`docs/design/evidence/CURSOR_PACKAGED_PEER/probe.md` item 2) do not require a new path probe.
 
+**Live update (2026-12-01, America/Toronto, ManCave):** item 1 recorded pass; item 2 install of local 0.3.8 + `hooks-cursor.json` recorded; live agent Shell deny **not yet observed** on the desktop private-worker surface (Hooks Service not invoked for that worker’s Shell/Write). See `docs/design/evidence/CURSOR_APPROVAL_HOOKS/probe.md` verdict **partial**.
+
 ---
 
 ## 6. Acceptance
