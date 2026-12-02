@@ -1,0 +1,40 @@
+[2026-12-02T00:54:14.104Z] Reloading hooks configuration...
+[2026-12-02T00:54:14.104Z] Refreshing team hooks...
+[2026-12-02T00:54:14.106Z] No enterprise hooks configuration found
+[2026-12-02T00:54:14.108Z] Loaded Claude user hooks
+[2026-12-02T00:54:14.111Z] Loaded 4 user hook(s) for steps: preToolUse, beforeShellExecution
+[2026-12-02T00:54:14.113Z] ERROR: Failed to parse project hooks configuration
+[2026-12-02T00:54:14.113Z] No project hooks configuration found
+[2026-12-02T00:54:32.356Z] Refreshing team hooks...
+[2026-12-02T00:54:33.807Z] Reloading hooks configuration...
+[2026-12-02T00:54:33.808Z] Cursor Hooks Service initialized successfully
+[2026-12-02T00:54:33.809Z] Hook step requested: workspaceOpen
+[2026-12-02T00:54:33.965Z] No enterprise hooks configuration found
+[2026-12-02T00:54:33.966Z] Loaded Claude user hooks
+[2026-12-02T00:54:33.993Z] Loaded 4 user hook(s) for steps: preToolUse, beforeShellExecution
+[2026-12-02T00:54:33.997Z] ERROR: Failed to parse project hooks configuration
+[2026-12-02T00:54:33.997Z] No project hooks configuration found
+[2026-12-02T00:54:34.076Z] Hook step requested: workspaceOpen
+[2026-12-02T00:54:43.127Z] Reloading hooks configuration...
+[2026-12-02T00:54:43.130Z] No enterprise hooks configuration found
+[2026-12-02T00:54:43.131Z] Loaded Claude user hooks
+[2026-12-02T00:54:43.133Z] Loaded 2 user hook(s) for steps: preToolUse
+[2026-12-02T00:54:43.135Z] ERROR: Failed to parse project hooks configuration
+[2026-12-02T00:54:43.135Z] No project hooks configuration found
+[2026-12-02T00:54:43.378Z] Reloading hooks configuration...
+[2026-12-02T00:54:43.390Z] No enterprise hooks configuration found
+[2026-12-02T00:54:43.390Z] Loaded Claude user hooks
+[2026-12-02T00:54:43.396Z] Loaded 2 user hook(s) for steps: preToolUse
+[2026-12-02T00:54:43.398Z] ERROR: Failed to parse project hooks configuration
+[2026-12-02T00:54:43.398Z] No project hooks configuration found
+[2026-12-02T00:54:45.126Z] Reloading hooks configuration...
+[2026-12-02T00:54:45.134Z] Loaded Claude user hooks
+[2026-12-02T00:54:45.135Z] No enterprise hooks configuration found
+[2026-12-02T00:54:45.142Z] Loaded 2 user hook(s) for steps: preToolUse
+[2026-12-02T00:54:45.144Z] ERROR: Failed to parse project hooks configuration
+[2026-12-02T00:54:45.144Z] No project hooks configuration found
+[2026-12-02T00:55:07.844Z] Reloading hooks configuration...
+[2026-12-02T00:55:07.846Z] No enterprise hooks configuration found
+[2026-12-02T00:55:07.847Z] Loaded Claude user hooks
+[2026-12-02T00:55:07.850Z] Loaded 2 user hook(s) for steps: preToolUse
+[2026-12-02T00:55:07.855Z] Loaded 2 project hook(s) for steps: beforeShellExecution, preToolUse

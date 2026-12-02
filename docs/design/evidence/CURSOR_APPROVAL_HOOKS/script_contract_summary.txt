@@ -1,0 +1,5 @@
+beforeShellExecution acf-allow -> deny JSON exit 0
+preToolUse Shell acf.cli_allow -> deny JSON exit 0  
+preToolUse Write approvals.json -> deny JSON exit 0
+beforeShellExecution echo hello -> silent exit 0
+truncated JSON after needle -> exit 2 (failClosed path)
