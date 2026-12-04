@@ -94,7 +94,7 @@
   detection: llm
   detector: llm_fail_loud
   languages: python
-  call_sites: [ci, audit]
+  call_sites: [audit]
   exemption_tokens: [soft.fail-loud-ok]
   status: partial
   arch_anchor: "## Soft fail-loud smells"
