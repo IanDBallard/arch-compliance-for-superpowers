@@ -7,7 +7,7 @@
 
 ## Design-simplification pass
 
-Removed: `max_spec_bytes`, `max_claims`, the delta review and its two outcomes, the `doctor:` action input, four acf-doctor checks (baseline age, Tier-1 hook site, AGENTS.md rule, doctrine mirror), the 'verdicts changed since the previous run' summary, and GateDecision's `tokens` field. Added: `prior_runs`, decision files, `unrun_llm_rows`, `GateResult.summary`, `WORKFLOWS_REL`, /acf-setup step 6d.
+Removed: `max_spec_bytes`, `max_claims`, the delta review and its two outcomes, the `doctor:` action input, four acf-doctor checks (baseline age, Tier-1 hook site, AGENTS.md rule, doctrine mirror), the 'verdicts changed since the previous run' summary, and GateDecision's `tokens` field. Added: `prior_runs` and `decision_path`, decision files, `GateResult.summary`, `WORKFLOWS_REL`, /acf-setup step 6d. A rehearsal pass (sweeper and refuter on the changed claims) then folded in: post-merge-housekeeping's selector and existing verification-pass run files routed through `prior_runs`, one re-dispatch rule with a per-reviewer budget, the behaviour census of ledger readers, the full load_host_config caller census, `registry.active` in place of a new method, and two precision corrections in §1.
 
 ## Blocking reasons
 
@@ -135,15 +135,20 @@ $ grep -c 'doctor:' docs/design/LEAN_GATE_AND_HOST_DOCTOR.md || true
 
 ### 11. load-bearing claim C35 (shape_fit) REFUTED — GateDecision falls under the 'last row wins' spec_path+commit_sha rule.
 
-GateDecision now has no `commit_sha` field (fields `run_commit_sha`, `decision_commit_sha`) and no `outcome`, so it is outside the preamble's supersession key; the header line is kept as the in-spec record, and the spec no longer calls GateDecision the only record. Falsifier: the schema line and the preamble key.
+GateDecision now has no `commit_sha` field (fields `run_commit_sha`, `decision_commit_sha`) and no `outcome`, so it is outside the preamble's supersession key; the header line is kept as the in-spec record, and the spec no longer calls GateDecision the only record. The run history now has one selector, `prior_runs`, consumed by gate steps 2b-ii, 3 and 11 and by post-merge-housekeeping's `dispatch_commit_sha`; existing `CLEARED_BY_VERIFICATION_PASS` run-detail-named files are read as decisions. Falsifier: the schema line, the preamble key, and post-merge-housekeeping's current selector.
 
 ```console
-$ grep -n 'run_commit_sha' docs/design/LEAN_GATE_AND_HOST_DOCTOR.md; sed -n '44,47p' plugins/arch-compliance/python/acf/adr/ledger.py
-94: "run_commit_sha": "...", "decision_commit_sha": "...", "reason": "..."}
+$ grep -n 'run_commit_sha' docs/design/LEAN_GATE_AND_HOST_DOCTOR.md | head -2; sed -n '44,47p' plugins/arch-compliance/python/acf/adr/ledger.py; sed -n '30,33p' plugins/arch-compliance/skills/post-merge-housekeeping/reference.md
+97: "run_commit_sha": "...", "decision_commit_sha": "...", "reason": "..."}
+102:Every reader of the ledger, found by behaviour (open the ledger file, or act on its rows): no module under `plugins/arch-compliance/python` reads it (`ledger.py:4-6`); the skill snippets at `plugins/arch-compliance/skills/responding-to-adversarial-review/SKILL.md:49` and `:197` select rows by `findings_by_lens_severity` and by `outcome`, which `GateDecision` lacks; the gate's step-10 re-read checks the last line after its own `append_row` (`plugins/arch-compliance/skills/adversarial-design-review/SKILL.md:335-339`), and the decision write ends with the same re-read, checking `spec_path`, `decision` and `run_commit_sha`; step 10's worktree merge rule (`SKILL.md:350-354`) keeps every unique `spec_path`+`commit_sha` record and gains the same rule for `GateDecision` rows keyed on `spec_path`+`run_commit_sha`+`decision`. `post-merge-housekeeping`'s rule that a verification pass "writes **no** `LedgerRow`" (`plugins/arch-compliance/skills/post-merge-housekeeping/reference.md:24-26`) stays true: a `GateDecision` is not a `LedgerRow`.
         "support is reverted. This file is append-only: post-hoc counters (e.g. "
         "escapes) are corrected by appending a superseding row for the same "
         "spec_path+commit_sha, never by editing this file - a reader takes the "
         "LAST such row."
+lexicographic sorting fails once `N >= 10`. Always resolve `dispatch_commit_sha` by
+selecting the file in `repo / cfg.runs_dir` shaped `<STEM>_v<N>_<YYYY-MM-DD>.md`
+(excluding `_response_` files) with the **highest `(int(N), YYYY-MM-DD)`** and reading
+`<commit_sha>` from its line 3 (``Spec: `<spec_path>` @ `<commit_sha>` ``). Never take
 ```
 
 ### 12. load-bearing claim C36 (shape_fit) REFUTED — the delta review forks the reviewer contracts and overlaps the verification pass and the refuted_carryover precondition.
@@ -161,7 +166,7 @@ Removed the baseline-age, Tier-1 hook-site, AGENTS.md and doctrine-mirror checks
 
 ```console
 $ grep -ciE 'baseline_max_age|\.acf/enabled|canonical|mirror' docs/design/LEAN_GATE_AND_HOST_DOCTOR.md || true
-0
+1
 ```
 
 ### 14. load-bearing claim C39 (shape_fit) REFUTED — acf-check-llm has no --call-site.
@@ -219,7 +224,7 @@ plugins/arch-compliance/skills/adversarial-design-review/reviewers/sweeper.md
 
 ### 19. load-bearing claim C56 (implementability) UNPROVEN — merging a one-claim re-dispatch answer is undefined.
 
-D3 re-dispatches the whole reviewer with the same inputs; the replacement payload replaces the first whole, so the reviewer count stays four and no verdicts merge. Falsifier: the existing re-dispatch rule.
+D3 rewrites step 6's re-dispatch as one rule with two triggers and one per-reviewer budget: the reviewer is re-dispatched whole, the replacement payload replaces the first whole (reviewer count stays four, no verdicts merge), and each trigger keeps its own end state. Falsifier: the existing re-dispatch rule it rewrites.
 
 ```console
 $ sed -n '231,235p' plugins/arch-compliance/skills/adversarial-design-review/SKILL.md
@@ -283,9 +288,9 @@ D1's rule now reads decision files through `prior_runs`: `allowance = max_full_r
 
 ```console
 $ grep -n 'allowance' docs/design/LEAN_GATE_AND_HOST_DOCTOR.md
-77:- `allowance = max_full_runs + count(decisions == owner_full_rerun)`.
-78:- If the latest full run is BLOCKED and `count(full runs) >= allowance`, and no decision is dated after that run, the gate dispatches nothing. It prints the latest run's blocking reasons and asks the owner: **clear**, or **one more full run** with a stated reason. Neither is a default.
-155:- The dispatch rule: under the allowance runs full; at the allowance after BLOCKED asks the owner; after `owner_full_rerun` runs full once, then asks again on the next BLOCKED; after `owner_cleared` stops.
+80:- `allowance = max_full_runs + count(decisions == owner_full_rerun)`.
+82:- Else, if the latest full run is BLOCKED and `count(full runs) >= allowance`, the gate dispatches nothing. It prints the latest run's blocking reasons and asks the owner: **clear**, or **one more full run** with a stated reason. Neither is a default.
+167:- The dispatch rule: under the allowance runs full; at the allowance after BLOCKED asks the owner; after `owner_full_rerun` runs full once, then asks again on the next BLOCKED; after `owner_cleared` stops.
 ```
 
 ### 29. [hardening] "D1's dispatch rule counts only full-run rows and routes to the delta review ... never reads GateDecision rows ..."
@@ -298,10 +303,10 @@ Swept the whole v2 spec, changed and carried text.
 
 | # | Hits and disposition |
 | --- | --- |
-| T1 population claims | "load_host_config is called by the gate, post-merge-housekeeping and responding": recipe added inline with its hits. "the skill snippets that read the ledger": recipe added inline with its two reader hits. "All four reviewer prompts already state the rule": converted to one cited instance plus the response-record grep (entry 18). |
+| T1 population claims | load_host_config callers: recipe inline, with every hit including the test fixtures that change. Ledger readers: censused by behaviour (opening the file or acting on its rows), not by name: two snippets, the step-10 re-read and the step-10 merge rule, each dispositioned in D2. Run-history selectors: gate steps 2b-ii, 3, 11 and post-merge-housekeeping, all routed through `prior_runs`. "All four reviewer prompts already state the rule": converted to one cited instance plus the response-record grep (entry 18). |
 | T2 aggregates | §1 table and monthly rates: each is the output of a §7 recipe, not a bare claim. "20 such blocking reasons in 11 cy: runs": recipe 7.4. "seven host rows": cited to the line range they occupy. |
 | T3 universal quantifiers | "keeps finding something every round" removed. "nothing in the gate bounds" rewritten to "the gate skill sets no limit" (entry 6 receipt). "No command reads the setup as a whole": backed by the console-script list at pyproject.toml:19-22. |
 | T4 prose-only tool behaviour | acf-check-llm's options: cited to its argparse lines; §6 pins the notice text in a test. |
-| T5 named hooks without receipts | `_is_uncorroborated_citation_copy` gate.py:87-115, `MandateRegistry.active` registry.py:130-142, `parse_host_detector_ref` registry.py:34-47, `_append_json_line` ledger.py:188-220, `GateResult` contract.py:347-352, `AdrHostConfig` host.py:19-25: each opened. New names (`prior_runs`, `unrun_llm_rows`, `restated_citation_claims`, `WORKFLOWS_REL`, `cli_doctor.py`, `GateDecision`, `GateResult.summary`) are proposed. |
+| T5 named hooks without receipts | `_is_uncorroborated_citation_copy` gate.py:87-115, `MandateRegistry.active` registry.py:130-142, `parse_host_detector_ref` registry.py:34-47, `_append_json_line` ledger.py:188-220, `GateResult` contract.py:347-352, `AdrHostConfig` host.py:19-25: each opened. New names (`prior_runs`, `decision_path`, `restated_citation_claims`, `WORKFLOWS_REL`, `cli_doctor.py`, `GateDecision`, `GateResult.summary`) are proposed. D5 and D6 use the existing `registry.active(sites, detection="llm")` rather than a new method. |
 | T6 mandate attributions | `## Declared, never defaulted`, `## Frozen ledger format`, `## FSM transitions`, the ledger contract, the re-dispatch rule and post-merge-housekeeping's no-LedgerRow rule are quoted in place. |
-| T7 completeness by recipe only | The ledger-reader census (two readers) is the one completeness claim D2 rests on; it was executed as a git grep over every tracked `.md` under plugins/ (above), and no Python reads the ledger (`ledger.py:4-6`). |
+| T7 completeness by recipe only | D2's ledger-reader list and D1's run-history-selector list were censused by behaviour in a rehearsal reviewer pass over the tree (the by-name grep had missed the step-10 re-read, the merge rule and post-merge-housekeeping's selector); each is now listed and dispositioned in the spec. |

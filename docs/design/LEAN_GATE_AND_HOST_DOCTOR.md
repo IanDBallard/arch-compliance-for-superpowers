@@ -42,8 +42,8 @@ Two defects in the run record:
 
 A host can also be misconfigured with no signal:
 
-- `acf-check-diff` selects only `ast` and `guard` rows (`plugins/arch-compliance/python/acf/cli_check_diff.py:94-100`). `cy:` declares an active `detection: llm` row at `[ci, audit]` (`cy:config/architecture/mandates.yml:47-56`), and its one workflow runs only check-diff (`cy:.github/workflows/arch-compliance.yml:18`), so at `ci` the row gates nothing and no tool says so. This repository has the same shape: `soft.fail-loud` is `detection: llm` at `[ci, audit]` (`config/architecture/mandates.yml:132-142`).
-- `cy:` runs seven host rows whose detector runs ESLint in a subprocess (`cy:config/architecture/detectors/eslint_rules.py:44-72`), declared at `ci`, `precommit` and `audit` with no edit-time site (`cy:config/architecture/mandates.yml:153-248`).
+- `acf-check-diff` selects only `ast` and `guard` rows (`plugins/arch-compliance/python/acf/cli_check_diff.py:94-100`). `cy:` declares an active `detection: llm` row at `[ci, audit]` (`cy:config/architecture/mandates.yml:47-56`), and neither of its two workflows (`cy:.github/workflows/arch-compliance.yml`, `cy:.github/workflows/ci.yml`) names `acf-check-llm`; the first runs only check-diff (`cy:.github/workflows/arch-compliance.yml:18`), so at `ci` the row gates nothing and no tool says so. This repository has the same shape: `soft.fail-loud` is `detection: llm` at `[ci, audit]` (`config/architecture/mandates.yml:132-142`).
+- `cy:` runs seven host rows whose detector runs ESLint in a subprocess (`cy:config/architecture/detectors/eslint_rules.py:44-72`; rows at `cy:config/architecture/mandates.yml:95` and `:153-248`), declared at `ci` and `precommit` (three also at `audit`) with no edit-time site.
 - `cy:` pins the check-diff action to `v0.3.4` (`cy:.github/workflows/arch-compliance.yml:18`) while the plugin is at `0.3.8` (`plugins/arch-compliance/.claude-plugin/plugin.json:3`).
 
 ## 2. Root cause
@@ -63,20 +63,23 @@ A host can also be misconfigured with no signal:
 max_full_runs: 2   # full blind runs per spec before the owner must decide
 ```
 
-`AdrHostConfig` (`plugins/arch-compliance/python/acf/adr/host.py:19-25`) gains the field, required, `ge=1`. `load_host_config` is called by the gate, `post-merge-housekeeping` and `responding-to-adversarial-review` (recipe: `git grep -n "load_host_config(" -- plugins tests`, which finds `adversarial-design-review/SKILL.md:36`, `post-merge-housekeeping/SKILL.md:346`, `responding-to-adversarial-review/SKILL.md:48` and `:196`, and `tests/test_self_host.py:34`), so all three refuse a host that has not added it; the validation message names `/acf-setup` as the remedy.
+`AdrHostConfig` (`plugins/arch-compliance/python/acf/adr/host.py:19-25`) gains the field, required, `ge=1`, and its docstring ("The two host values the gate cannot derive", `host.py:20`) is rewritten to name the policy value. The adr.yml validation message names `/acf-setup` as the remedy. Every caller of `load_host_config` then refuses a host without the field. Recipe: `git grep -n "load_host_config(" -- plugins tests`. Its hits are the definition (`host.py:28`), the three skills (`adversarial-design-review/SKILL.md:36`, `post-merge-housekeeping/SKILL.md:346`, `responding-to-adversarial-review/SKILL.md:48` and `:196`), and the tests (`tests/test_self_host.py:34`, `plugins/arch-compliance/tests/test_adr_host.py`, `plugins/arch-compliance/tests/test_adr_host_acceptance.py`). The test fixtures that write an `adr.yml` (`test_adr_host.py:11`, `test_adr_host_acceptance.py:31`) and this repository's `config/architecture/adr.yml` gain the field in the same change.
 
-The run history comes from committed files under the declared `runs_dir`, never from the ledger, which stays a measurement instrument (`plugins/arch-compliance/python/acf/adr/ledger.py:4-6`: "It is a measurement instrument, not a control: nothing in the pipeline reads it"). One new function, `acf.adr.history.prior_runs(repo, cfg, spec_path)`, returns for a spec stem, in `(int(N), date)` order:
+The run history comes from committed files under the declared `runs_dir`, never from the ledger, which stays a measurement instrument (`plugins/arch-compliance/python/acf/adr/ledger.py:4-6`: "It is a measurement instrument, not a control: nothing in the pipeline reads it"). One new function, `acf.adr.history.prior_runs(repo, cfg, spec_path)`, is the one selector of a spec's run history. It parses filenames through the module that names them (`run_detail_path`, `plugins/arch-compliance/python/acf/adr/run_detail.py:34`, plus a new `decision_path` beside it), reads each file with `encoding="utf-8"` (`## Declared text decoding`), and returns, in `(int(N), date)` order:
 
-- full runs: files named `<SPEC_STEM>_v<N>_<date>.md`, each with its `Outcome:` line;
-- decisions: files named `<SPEC_STEM>_v<N>_decision_<date>.md` (D2), each with its `Decision:` line.
+- full runs: files named `<SPEC_STEM>_v<N>_<date>.md` whose `Outcome:` line is `BLOCKED`, `CLEARED` or `CLEARED_WITH_ABSORPTIONS`, each with that outcome and the commit on its `Spec: ... @ <sha>` line;
+- decisions: files named `<SPEC_STEM>_v<N>_decision_<date>.md` (D2), each with its `Decision:` and `After run:` lines; and files named like a run detail whose `Outcome:` is `CLEARED_BY_VERIFICATION_PASS`, the shape hosts already write (for example `hm:docs/reviews/adr_runs/MARGIN_WRAP_FOOTNOTE_COLLISION_v3_2026-08-19.md:12`), read as a `verification_pass` decision.
 
-Response records (`_response_`) are neither. Step 2b-ii's selection of the latest run detail and step 11's version fallback consume `prior_runs`, so the run history has one owner. Files are read with `encoding="utf-8"` (`## Declared text decoding`).
+Response records (`_response_`) are neither. Its consumers, each of which today selects run details by its own prose rule:
+
+- the gate's step 2b-ii (latest run detail and its outcome) and step 3 (the latest detail with a `## Claims` section, `plugins/arch-compliance/skills/adversarial-design-review/SKILL.md:183-186`), and step 11's version fallback;
+- `post-merge-housekeeping`'s `dispatch_commit_sha` (`plugins/arch-compliance/skills/post-merge-housekeeping/SKILL.md:350-354`, `plugins/arch-compliance/skills/post-merge-housekeeping/reference.md:30-34`), which takes the latest full run, so a decision file is never read as a dispatch. `plugins/arch-compliance/tests/test_adr_skill_invariants.py:122-128`, which pins that prose's needles, is updated with it.
 
 The dispatch rule, applied after step 2b-ii and before step 3:
 
 - `allowance = max_full_runs + count(decisions == owner_full_rerun)`.
-- If the latest full run is BLOCKED and `count(full runs) >= allowance`, and no decision names that run's `commit_sha` in its `After run:` line, the gate dispatches nothing. It prints the latest run's blocking reasons and asks the owner: **clear**, or **one more full run** with a stated reason. Neither is a default.
-- If an `owner_cleared` or `verification_pass` decision names the latest full run in its `After run:` line, the gate stops and reports that the spec is cleared.
+- If an `owner_cleared` or `verification_pass` decision names the latest full run's commit in its `After run:` line, the gate stops and reports that the spec is cleared.
+- Else, if the latest full run is BLOCKED and `count(full runs) >= allowance`, the gate dispatches nothing. It prints the latest run's blocking reasons and asks the owner: **clear**, or **one more full run** with a stated reason. Neither is a default.
 - Otherwise it runs a full review as today.
 
 A spec renamed between runs starts a new history; the rename is the author's choice and is visible in git.
@@ -85,7 +88,7 @@ A spec renamed between runs starts a new history; the rename is the author's cho
 
 A decision writes two records, the same pattern a full run uses (run detail plus ledger row):
 
-1. A decision file `<SPEC_STEM>_v<N>_decision_<date>.md` under `runs_dir`, carrying `Decision:`, `Spec: <spec_path> @ <decision commit>`, `After run: <the latest full run's commit_sha>` and `Reason:`. This is what D1 reads.
+1. A decision file at `decision_path(...)`, `<SPEC_STEM>_v<N>_decision_<date>.md` under `runs_dir`, carrying `Decision:`, `Spec: <spec_path> @ <decision commit>`, `After run: <the latest full run's commit_sha>` and `Reason:`. This is what D1 reads.
 2. A ledger row of a new model, `GateDecision`, appended through the existing `_append_json_line` (`plugins/arch-compliance/python/acf/adr/ledger.py:188-220`) and dated through `_validate_iso_date`:
 
 ```json
@@ -94,7 +97,9 @@ A decision writes two records, the same pattern a full run uses (run detail plus
  "run_commit_sha": "...", "decision_commit_sha": "...", "reason": "..."}
 ```
 
-`extra="forbid"`; `spec_path` and both SHAs are `PosixStr` (`## POSIX paths`). It has no `commit_sha` field and no `outcome`, so it is outside the ledger preamble's supersession key ("a superseding row for the same spec_path+commit_sha", `plugins/arch-compliance/python/acf/adr/ledger.py:44-47`) and outside the filters of the skill snippets that read the ledger (recipe: `git grep -n "cfg.ledger_path" -- 'plugins/*.md'`; the two readers, `plugins/arch-compliance/skills/responding-to-adversarial-review/SKILL.md:49` and `:197`, select rows by `findings_by_lens_severity` and by `outcome`; the other hits write). `post-merge-housekeeping`'s rule that a verification pass "writes **no** `LedgerRow`" (`plugins/arch-compliance/skills/post-merge-housekeeping/reference.md:24-26`) stays true: a `GateDecision` is not a `LedgerRow`.
+`extra="forbid"`; `spec_path` and both SHAs are `PosixStr` (`## POSIX paths`). It has no `commit_sha` field and no `outcome`, so it is outside the ledger preamble's supersession key ("a superseding row for the same spec_path+commit_sha", `plugins/arch-compliance/python/acf/adr/ledger.py:44-47`).
+
+Every reader of the ledger, found by behaviour (open the ledger file, or act on its rows): no module under `plugins/arch-compliance/python` reads it (`ledger.py:4-6`); the skill snippets at `plugins/arch-compliance/skills/responding-to-adversarial-review/SKILL.md:49` and `:197` select rows by `findings_by_lens_severity` and by `outcome`, which `GateDecision` lacks; the gate's step-10 re-read checks the last line after its own `append_row` (`plugins/arch-compliance/skills/adversarial-design-review/SKILL.md:335-339`), and the decision write ends with the same re-read, checking `spec_path`, `decision` and `run_commit_sha`; step 10's worktree merge rule (`SKILL.md:350-354`) keeps every unique `spec_path`+`commit_sha` record and gains the same rule for `GateDecision` rows keyed on `spec_path`+`run_commit_sha`+`decision`. `post-merge-housekeeping`'s rule that a verification pass "writes **no** `LedgerRow`" (`plugins/arch-compliance/skills/post-merge-housekeeping/reference.md:24-26`) stays true: a `GateDecision` is not a `LedgerRow`.
 
 The skill still mints the spec header line for a cleared spec. A verification pass writes a decision with `decision: verification_pass`.
 
@@ -108,19 +113,24 @@ Recipe for the first two: `git grep -n -i 'verification pass writes no' -- confi
 
 Host ledgers keep their hand-written rows; nothing migrates them.
 
-### D3. A restated citation gets the existing single re-dispatch
+### D3. One re-dispatch rule with two triggers
 
-After step 6 parses the four payloads, the controller applies a public predicate, `restated_citation_claims(claims, payload)` (the current private `_is_uncorroborated_citation_copy`, `plugins/arch-compliance/python/acf/adr/gate.py:87-115`, renamed and exported, with its docstring), to each payload, over load-bearing claims only. When it returns any claim id for a reviewer, that reviewer is re-dispatched once, exactly as a contract violation is (`plugins/arch-compliance/skills/adversarial-design-review/SKILL.md:234-235`: "Re-dispatch that reviewer once with the same inputs"), with one added line naming its own claim ids whose evidence offered only the spec's citation. The replacement payload replaces the first one whole, so `len(run.payloads)` is still four and no verdicts are merged. `classify_outcome` then runs unchanged: a restatement in the replacement still blocks.
+Step 6's re-dispatch paragraph (`plugins/arch-compliance/skills/adversarial-design-review/SKILL.md:231-235`, today: "Re-dispatch that reviewer once with the same inputs; on a second violation, report the raw payload and stop") is rewritten as one rule:
+
+- **Budget:** each reviewer is re-dispatched at most once per run, whatever the trigger.
+- **Trigger 1, contract violation:** a `ReviewerContractViolationError`. The re-dispatch carries the same inputs. If the replacement violates the contract too, report the raw payload and stop, as today.
+- **Trigger 2, restated citation:** the payload parses, and a public predicate, `restated_citation_claims(claims, payload)` (the current private `_is_uncorroborated_citation_copy`, `plugins/arch-compliance/python/acf/adr/gate.py:87-115`, renamed and exported, applied to load-bearing claims only), returns claim ids. The re-dispatch carries the same inputs plus one line naming those claim ids as ones whose evidence offered only the spec's citation. If the replacement restates again, `classify_outcome` blocks on it, as today.
+- **Either way** the replacement payload replaces the first one whole, so `len(run.payloads)` stays four and no verdicts are merged. A reviewer already re-dispatched for trigger 1 is not re-dispatched for trigger 2.
 
 Why not make a restatement non-blocking: a SURVIVED verdict with no independent evidence is an unverified load-bearing claim, which is what Constraint 3 exists to block. Why not prompt text: the prompts already carry the rule (§1, defect 1).
 
 ### D4. One reason per claim, and a one-line summary
 
-`classify_outcome` adds a claim's reason under rule 3 or rule 3b only when rule 1 has not already added one for that claim (`plugins/arch-compliance/python/acf/adr/gate.py:199-225`). `GateResult` (`plugins/arch-compliance/python/acf/adr/contract.py:347-352`) gains `summary: str`, computed in `classify_outcome`: for example "BLOCKED on 3 claim verdicts; no blocking finding". `format_rollup` and `render_run_detail` both print `result.summary` first and do not compute their own.
+`classify_outcome` adds a claim's reason under rule 3 or rule 3b only when rule 1 has not already added one for that claim (`plugins/arch-compliance/python/acf/adr/gate.py:199-225`). `GateResult` (`plugins/arch-compliance/python/acf/adr/contract.py:347-352`) gains `summary: str = ""`, set only by `classify_outcome` (its one producer), for example "BLOCKED on 3 claim verdicts; no blocking finding". `format_rollup` and `render_run_detail` print `result.summary` first when it is set and compute none of their own. Step 10's claim-verdict-count print (`SKILL.md:345-348`) stays; the summary does not replace counts.
 
 ### D5. check-diff names the llm rows it does not run
 
-`MandateRegistry` (`plugins/arch-compliance/python/acf/registry.py:130-142`) gains `unrun_llm_rows(sites)`, the active `detection: llm` rows declaring any of `sites`. `acf-check-diff` calls it before its existing refusal (`plugins/arch-compliance/python/acf/cli_check_diff.py:94-100`) and prints one notice per row to stderr: `<id>: llm row at <site> is not run by acf-check-diff; run acf-check-llm on the same diff`. `acf-check-llm` takes the diff on stdin or `--diff-file` (`plugins/arch-compliance/python/acf/cli_check_llm.py:18-47`) and has no call-site option, so the notice names none. The notice changes no exit code; a site with only llm rows is still refused, after the notice prints. `config/architecture/ARCHITECTURE.md:156-166` (`## Host detectors and call sites`) gains one sentence describing the notice.
+`acf-check-diff` calls the existing `registry.active(sites, detection="llm")` (`plugins/arch-compliance/python/acf/registry.py:130-142`, the same selection it already makes for `ast` and `guard` at `plugins/arch-compliance/python/acf/cli_check_diff.py:94-96`) before its existing refusal, and prints one notice per row to stderr: `<id>: llm row at <site> is not run by acf-check-diff; run acf-check-llm on the same diff`. `acf-check-llm` takes the diff on stdin or `--diff-file` (`plugins/arch-compliance/python/acf/cli_check_llm.py:18-47`), has no call-site option, and judges every llm row (`plugins/arch-compliance/python/acf/judge.py:214`), so the notice names no option. The notice changes no exit code; a site with only llm rows is still refused, after the notice prints. `config/architecture/ARCHITECTURE.md:156-166` (`## Host detectors and call sites`) gains one sentence describing the notice.
 
 ### D6. `acf-doctor`
 
@@ -128,9 +138,9 @@ A read-only console script, `acf-doctor --repo .` (`plugins/arch-compliance/pyth
 
 | Check | Severity | Source of truth it consumes |
 | --- | --- | --- |
-| `registry.unrun_llm_rows(DIFF_CALL_SITES)` is non-empty and no file under the workflows directory names `acf-check-llm` | ERROR | D5's registry method |
-| A workflow pins the check-diff action to a tag other than the installed `acf` distribution's version | WARN | `importlib.metadata.version("acf")` |
-| The `.py` file an active host row's `detector` reference names (`<path>.py:<callable>`, parsed by `parse_host_detector_ref`, `plugins/arch-compliance/python/acf/registry.py:34-47`) contains the text `eslint`, `ruff`, `flake8` or `pylint` and the row declares no `hook` or `posttooluse` site: "may duplicate lint; give it an edit-time site or remove it" | WARN | the registry's host rows |
+| `registry.active(DIFF_CALL_SITES, detection="llm")` is non-empty and no file under the workflows directory names `acf-check-llm` | ERROR | the same registry call D5 makes |
+| A workflow pins the check-diff action to a tag other than the installed `acf` distribution's version | WARN | `importlib.metadata.version("acf")` (`pyproject.toml:2-3`) |
+| The `.py` file an active host row's `detector` reference names (`<path>.py:<callable>`, parsed by `parse_host_detector_ref`, `plugins/arch-compliance/python/acf/registry.py:34-47`) contains the text `eslint`, `ruff`, `flake8` or `pylint`, and the row declares no `hook` or `posttooluse` site: "may duplicate lint; give it an edit-time site or remove it" | WARN | the registry's host rows |
 
 The workflows directory (`.github/workflows`) is declared in `acf.repo` as `WORKFLOWS_REL` and resolved through `RepoTree` (`## One owner for host paths`, `config/architecture/ARCHITECTURE.md:115-131`). Detector modules are read as text with `encoding="utf-8"` and never imported. Messages name no host (`## Prose names no host`); `plugins/arch-compliance/tests/test_adr_code_portability.py`'s scan extends to `acf/cli_doctor.py`.
 
@@ -138,7 +148,7 @@ This repository fixes its own instance in the same release: `soft.fail-loud` mov
 
 ### D7. `/acf-setup` writes `adr.yml`
 
-`/acf-setup` today has no `adr.yml` step (its checklist is `plugins/arch-compliance/skills/acf-setup/SKILL.md:14-28`). A new step 6d asks the user for `runs_dir`, `ledger_path` and `max_full_runs`, prints `2` for the last as a suggestion, not a default, and writes `config/architecture/adr.yml`.
+`/acf-setup` today has no `adr.yml` step (its checklist is `plugins/arch-compliance/skills/acf-setup/SKILL.md:14-28`). A new step 6d, run when the host adopts the gate, mirrors step 6b's wording: it asks the user for `runs_dir`, `ledger_path` and `max_full_runs`, prints `2` for the last as a suggestion, not a default, and writes `config/architecture/adr.yml`. Step 10's list of written paths gains `adr.yml`.
 
 ## 4. Non-goals
 
@@ -153,10 +163,10 @@ This repository fixes its own instance in the same release: `soft.fail-loud` mov
 ## 6. Tests
 
 - `AdrHostConfig` refuses an `adr.yml` without `max_full_runs`, and its message names `/acf-setup`.
-- `prior_runs`: response records are excluded; decision files are returned as decisions; `v10` sorts after `v9`.
+- `prior_runs`: response records are excluded; decision files and `CLEARED_BY_VERIFICATION_PASS` run-detail-named files are returned as decisions; `v10` sorts after `v9`; `post-merge-housekeeping`'s `dispatch_commit_sha` never comes from a decision file.
 - The dispatch rule: under the allowance runs full; at the allowance after BLOCKED asks the owner; after `owner_full_rerun` runs full once, then asks again on the next BLOCKED; after `owner_cleared` stops.
 - `GateDecision` round-trips and rejects an unknown key; a ledger holding all three models loads line by line; the two reader snippets' filters skip it.
-- D3: a payload with a restated citation on a load-bearing claim triggers one re-dispatch; the replacement replaces the first; a second restatement blocks.
+- D3: a payload with a restated citation on a load-bearing claim triggers one re-dispatch; the replacement replaces the first; a second restatement blocks; a reviewer re-dispatched for a contract violation is not re-dispatched again.
 - D4: a load-bearing REFUTED mandate claim yields one blocking reason; a BLOCKED run with no blocking finding prints the one-line summary first in both the roll-up and the run detail.
 - D5: an active llm row at `ci` prints the notice; a site with only llm rows prints the notice, then refuses.
 - D6: one fixture host per check, each firing exactly its check; a clean fixture prints nothing and exits 0; this repository exits 0 after the `soft.fail-loud` change.
