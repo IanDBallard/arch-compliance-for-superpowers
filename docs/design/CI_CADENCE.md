@@ -54,6 +54,13 @@ workflow sits in which tier**. Nothing changes for a host that declares nothing.
 | `post_merge` | the default branch after a merge | `push` to the default branch only; for work a merge alone can do (deploy, publish, a release build) |
 | `scheduled` | a clock | `schedule` (with `workflow_dispatch` allowed) |
 
+A slow suite does not have to run on GitHub at all. A host may run it as a **local gate** on its
+own machine (`hm:` runs its full suite with `scripts/ci/run_ci.sh --linux` in Docker on the
+owner's workstation, because the backend job alone needs about an hour on GitHub's runners:
+on 2026-12-04 it was cancelled at its 30-minute timeout with 47% of tests done, on the pull
+request branch and on `main`). The `on_demand` tier covers both: a GitHub workflow started by
+hand, or a declared local gate.
+
 The rule the tiers encode: a job that only re-checks code belongs in `pr` if it is fast and in
 `on_demand` if it is slow. It never runs again on `push` to the default branch, because with
 squash merges that run checks the same tree the pull request already checked.
@@ -71,11 +78,20 @@ ci_cadence:
     .github/workflows/fast-checks.yml: pr
     .github/workflows/regression-tests.yml: on_demand
     .github/workflows/deploy.yml: post_merge
+  local_gates:                     # on_demand suites that run off GitHub
+    - "bash scripts/ci/run_ci.sh --linux"
   mixed:                           # one file, jobs in different tiers
     .github/workflows/ci.yml:
       tier: pr
       post_merge_jobs: [deploy, deploy-lint]
 ```
+
+`local_gates` is prose for people and agents: the commands that are the host's full gate when it
+runs off GitHub. The doctor does not run them; it prints them under
+`ci cadence: local gates` so the report says where the slow suite lives. A GitHub workflow that
+other workflows `need` (a deploy gated on a test job) is checked like any other: if it is
+`on_demand` and the deploy runs on `push`, the doctor warns that the deploy waits on a job that
+does not run on that event.
 
 Each key is a workflow file under `ci_files`. A `mixed` entry names the jobs that belong to
 `post_merge`; those jobs must carry an `if:` that tests for a `push` event or the default
