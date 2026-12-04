@@ -16,8 +16,9 @@ Edit the **host** mandate registry at `config/architecture/mandates.yml`. This s
 3. Apply schema-valid row changes
 4. Ensure `arch_anchor` equals a whole line of ARCHITECTURE.md
 5. Validate with `load_gate_registry` (it applies the built-in detector contracts and the LLM prompt ids)
-6. Remind about detector / prompt / auditor stubs when needed
-7. Summarize diff of mandate ids touched
+6. Run `acf-doctor --repo .` and report its lines
+7. Remind about detector / prompt / auditor stubs when needed
+8. Summarize diff of mandate ids touched
 
 ## Host paths
 
@@ -119,6 +120,10 @@ the YAML or the heading; do not weaken validation by bypassing `load_gate_regist
 `acf.detectors.KNOWN_DETECTORS`, and `acf.judge.LLM_PROMPT_IDS` for `llm` rows; print them
 with `python -c "from acf.detectors import KNOWN_DETECTORS; print(sorted(KNOWN_DETECTORS))"`.
 
+Then run `acf-doctor --repo .`: host rows and call sites change here, and it reports the
+drift a valid registry can still carry (an `llm` row at a diff site that no declared CI
+file runs, a host detector that may duplicate lint). Report every line; an ERROR exits 1.
+
 ## Detector / prompt stubs — remind, do not codegen
 
 When the user adds or promotes a mandate whose `detector` is **not** a built-in contract, an existing host callable, or a prompt id:
@@ -134,7 +139,7 @@ Say explicitly: `/acf-mandate` updates registry rows only. Implementing detector
 ## Done summary
 
 - Action taken (add/edit/deprecate) and mandate `id`s
-- Validation command result
+- Validation command result and the `acf-doctor` lines
 - Any missing detector/prompt/auditor stubs
 - Reminder to re-run `acf-check-diff` (with `--call-site ci` or `--call-site precommit`, which selects the rows that run) after meaningful enforcement changes; the re-run needs a new approval (`acf-approve`) after a host row or detector file changes; never add `--trusted-checkout`
 

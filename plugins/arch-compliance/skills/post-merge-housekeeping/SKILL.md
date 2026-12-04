@@ -188,6 +188,11 @@ run each check in order, once per run, against every merged item:
 
 A remedy that would change anything is reported to the user, never performed here.
 
+### 2.3 Host doctor
+
+Run `acf-doctor --repo .` (read-only; a pin goes stale in an ordinary commit) and
+carry every line it prints to step 8.
+
 ### 2.5 Worktree process & resource sweep — REQUIRED before any `git worktree remove`
 
 `git worktree remove` does not kill processes launched from that worktree. A background
@@ -338,23 +343,21 @@ When the merged work had a spec-stage review under `adversarial-design-review` a
 root:
 
 ```python
-from acf.adr import LedgerAmendment, append_amendment, load_host_config
+from acf.adr import LedgerAmendment, append_amendment, load_host_config, prior_runs
 from acf.repo import ADR_REL, resolve_repo
 
 repo = resolve_repo(None)
 if (repo / ADR_REL).is_file():
     cfg = load_host_config(repo)
+    history = prior_runs(repo, cfg, spec_path)
+    # A legacy latest entry (not in full_runs): report it, do not amend.
+    dispatch_commit_sha = history.full_runs[-1].commit_sha
     append_amendment(
         LedgerAmendment(
             spec_path=spec_path,
-            # The commit_sha of the last full 4-reviewer dispatch for spec_path:
-            # among files in `repo / cfg.runs_dir` shaped
-            # `<STEM>_v<N>_<YYYY-MM-DD>.md` (excluding `_response_` files), pick
-            # the highest `(int(N), YYYY-MM-DD)` and read `<commit_sha>` from
-            # line 3 (`Spec: `<spec_path>` @ `<commit_sha>``):
             commit_sha=dispatch_commit_sha,
             date=today_iso,
-            # From the spec's own absorption/response record when the merged work
+            # From the spec's absorption or `_response_` record when the merged work
             # had a spec-stage review; pass None for any counter not measured here:
             absorbed=...,
             rejected=...,
@@ -430,7 +433,7 @@ check reported as `<check>: not declared in ## Post-merge, skipped` — *then* s
 next task. The report also lists:
 
 - step 1's `post-merge verification` record;
-- every carry fact from step 2.2;
+- every carry fact from step 2.2, and every `acf-doctor` line from step 2.3;
 - every `not run` and `portable rule applied` record from steps 2.2, 4, 5, 6, 6.5 and
   6.7;
 - each post-deploy action as run, failed or not run;

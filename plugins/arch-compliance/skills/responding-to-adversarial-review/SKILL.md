@@ -142,7 +142,7 @@ record **on the branch that carries the revised spec, in or before the commit th
 revises it** — the gate's step 2b-ii stops a re-run whose record is missing or
 incomplete. Ten commands is a normal count, against a full re-run's cost (§4). A
 revision that is precision-only end-to-end takes the controller verification pass
-instead and owes no record.
+instead and owes no response record; the verification pass still writes its decision.
 
 Four rules the recorded failures earn:
 
