@@ -171,6 +171,39 @@ class LedgerAmendment(BaseModel):
         return _validate_iso_date(v)
 
 
+class GateDecision(BaseModel):
+    """A non-dispatch exit: a verification pass or an owner decision (spec D2).
+
+    Its decision file under ``runs_dir`` is what the dispatch rule reads; this row
+    is the ledger's count of it. It has no ``commit_sha`` and no ``outcome``, so it
+    is outside the preamble's spec_path+commit_sha supersession key and is never
+    read as a ``LedgerRow``. It targets exactly one of a parsed full run
+    (``run_commit_sha``) or a legacy record (``after_record``, its filename).
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["gate_decision"] = "gate_decision"
+    spec_path: PosixStr = Field(min_length=1)
+    date: str                                  # ISO, passed in — see LedgerRow.date
+    decision: Literal["verification_pass", "owner_cleared", "owner_full_rerun"]
+    run_commit_sha: PosixStr | None = None
+    after_record: PosixStr | None = None
+    decision_commit_sha: PosixStr = Field(min_length=1)
+    reason: str = Field(min_length=1)
+
+    @field_validator("date")
+    @classmethod
+    def _iso_date(cls, v: str) -> str:
+        return _validate_iso_date(v)
+
+    @model_validator(mode="after")
+    def _one_target(self) -> GateDecision:
+        if (self.run_commit_sha is None) == (self.after_record is None):
+            raise ValueError("exactly one of run_commit_sha and after_record is set")
+        return self
+
+
 def _validate_iso_date(v: str) -> str:
     """Shared by ``LedgerRow.date`` and ``LedgerAmendment.date`` (one rule,
     not two independent copies of the same regex + calendar check)."""
@@ -235,3 +268,11 @@ def append_amendment(amendment: LedgerAmendment, path: Path) -> None:
     the preamble on first write, append-only, ``LedgerWriteError`` on ``OSError``.
     """
     _append_json_line(amendment.model_dump_json(), path)
+
+
+def append_decision(decision: GateDecision, path: Path) -> None:
+    """Append one decision record (spec D2).
+
+    Same durability contract as ``append_row`` (see ``_append_json_line``).
+    """
+    _append_json_line(decision.model_dump_json(), path)
