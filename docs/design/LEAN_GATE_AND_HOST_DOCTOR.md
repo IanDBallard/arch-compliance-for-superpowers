@@ -1,7 +1,7 @@
 # Lean gate and host doctor (0.4.0)
 
 **Status:** Draft v4, 2026-12-04. Owner-cleared; ready for the implementation plan.
-**Adversarial review:** v3 — 2026-12-04, delta review under the two-run limit (refuter + sweeper on the changed sections, after full runs v1 and v2 BLOCKED): 4 load-bearing claims refuted, 2 blocking findings; owner decision pending (repo @ 587df6c0e6ab8cffe206fc5d297e4bc707fa483a)
+**Adversarial review:** v4 — 2026-12-04, owner-cleared after full runs v1, v2 (BLOCKED) and the v3 delta review; delta findings absorbed in v4, not re-reviewed (repo @ 72c56ce4c061c21221a962b20e70d86269b3f674)
 **Date:** 2026-12-03
 **Spec kinds:** `defect` (the gate has no bound on full runs; a host can be configured so a row never runs, and nothing reports it), `feature` (`acf-doctor`).
 **Repo:** `IanDBallard/arch-compliance-for-superpowers`, off `main` at `0c3dbec` (release `0.3.8`).
