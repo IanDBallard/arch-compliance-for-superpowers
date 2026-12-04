@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Spec:** `docs/design/LEAN_GATE_AND_HOST_DOCTOR.md` (v4, owner-cleared 2026-12-04, repo @ `72c56ce4`).
+**Spec:** `docs/design/LEAN_GATE_AND_HOST_DOCTOR.md` (v4, owner-cleared 2026-12-04, repo @ `b4e264b6`).
 
 **Goal:** Ship plugin release `0.4.0`, which:
 - bounds full gate runs per spec with a declared `max_full_runs`, then hands the decision to the owner;
