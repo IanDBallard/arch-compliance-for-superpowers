@@ -44,6 +44,19 @@ def run_detail_path(
     return Path(runs_dir) / f"{stem}_v{version}_{date}.md"
 
 
+def decision_path(
+    spec_path: str, *, version: int, date: str, runs_dir: Path | str
+) -> Path:
+    """Return a decision file's path: ``<runs_dir>/<SPEC_STEM>_v<N>_decision_<date>.md``.
+
+    ``N`` is the spec's own version the decision is about; ``acf.adr.history``
+    matches a decision to a run by its ``After run:``/``After record:`` line, never
+    by ``N``.
+    """
+    stem = Path(spec_path).stem
+    return Path(runs_dir) / f"{stem}_v{version}_decision_{date}.md"
+
+
 def _verdict_lines(payload) -> list[str]:
     out: list[str] = []
     for verdict in payload.claim_verdicts:
