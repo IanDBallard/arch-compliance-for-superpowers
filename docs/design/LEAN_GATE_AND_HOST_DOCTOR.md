@@ -75,8 +75,8 @@ Response records (`_response_`) are neither. Step 2b-ii's selection of the lates
 The dispatch rule, applied after step 2b-ii and before step 3:
 
 - `allowance = max_full_runs + count(decisions == owner_full_rerun)`.
-- If the latest full run is BLOCKED and `count(full runs) >= allowance`, and no decision is dated after that run, the gate dispatches nothing. It prints the latest run's blocking reasons and asks the owner: **clear**, or **one more full run** with a stated reason. Neither is a default.
-- If an `owner_cleared` decision is dated after the latest full run, the gate stops and reports that the spec is cleared.
+- If the latest full run is BLOCKED and `count(full runs) >= allowance`, and no decision names that run's `commit_sha` in its `After run:` line, the gate dispatches nothing. It prints the latest run's blocking reasons and asks the owner: **clear**, or **one more full run** with a stated reason. Neither is a default.
+- If an `owner_cleared` or `verification_pass` decision names the latest full run in its `After run:` line, the gate stops and reports that the spec is cleared.
 - Otherwise it runs a full review as today.
 
 A spec renamed between runs starts a new history; the rename is the author's choice and is visible in git.
