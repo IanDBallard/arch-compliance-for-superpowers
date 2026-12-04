@@ -84,7 +84,7 @@ def _file_line_tokens(text: str) -> set[str]:
     return {m.group(0).casefold() for m in _FILE_LINE_RE.finditer(text)}
 
 
-def _is_uncorroborated_citation_copy(claim: Claim, verdict: ClaimVerdict) -> bool:
+def is_restated_citation(claim: Claim, verdict: ClaimVerdict) -> bool:
     """True when a SURVIVED verdict offers nothing beyond the claim's own citation.
 
     Comparison is by extracted file:line token, not naive full-string equality —
@@ -113,6 +113,20 @@ def _is_uncorroborated_citation_copy(claim: Claim, verdict: ClaimVerdict) -> boo
         return False
     # Fires only when the citation is the ONLY line the evidence offers.
     return evidence_tokens == {citation_token}
+
+
+def restated_citation_claims(claims: list[Claim], payload: ReviewerPayload) -> list[str]:
+    """Ids of load-bearing claims whose SURVIVED evidence only restates the spec's citation.
+
+    The gate's step 6 calls this to decide a reviewer's one re-dispatch (spec D3);
+    ``classify_outcome`` rule 1 applies the same per-pair predicate, so a second
+    restatement in the replacement payload still blocks.
+    """
+    by_id = {c.id: c for c in claims if c.load_bearing}
+    return [
+        v.id for v in payload.claim_verdicts
+        if v.id in by_id and is_restated_citation(by_id[v.id], v)
+    ]
 
 
 def classify_outcome(
@@ -164,7 +178,7 @@ def classify_outcome(
                 "from any reviewer — an unadjudicated claim is not established"
                 f"{orphan_note}"
             )
-        elif _is_uncorroborated_citation_copy(claim, verdict):
+        elif is_restated_citation(claim, verdict):
             blocking.append(
                 f"load-bearing claim {claim.id} ({claim.family}) is SURVIVED but its "
                 f"evidence ({verdict.evidence!r}) merely restates the spec's own "

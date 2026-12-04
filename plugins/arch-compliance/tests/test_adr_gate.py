@@ -688,3 +688,27 @@ def test_docs_kind_still_resolves_without_raising():
     result = classify_outcome(spec_kinds=["docs"], claims=claims,
                               payloads=[_refuter([_verdict("C1")])], converged=[])
     assert result.outcome == "CLEARED"
+
+
+# --- restated_citation_claims (spec D3) -------------------------------------
+
+from acf.adr.gate import restated_citation_claims  # noqa: E402
+
+
+def test_restated_citation_claims_names_load_bearing_restatements_only():
+    claims = [_claim("C1"), _claim("C2", load_bearing=False)]
+    payload = _refuter([_verdict("C1", evidence="scripts/x.py:1"),
+                        _verdict("C2", evidence="scripts/x.py:1")])
+    assert restated_citation_claims(claims, payload) == ["C1"]
+
+
+def test_restated_citation_claims_is_empty_for_independent_evidence():
+    claims = [_claim("C1")]
+    payload = _refuter([_verdict("C1", evidence="scripts/x.py:1 and scripts/z.py:4")])
+    assert restated_citation_claims(claims, payload) == []
+
+
+def test_restated_citation_claims_ignores_adverse_verdicts():
+    claims = [_claim("C1")]
+    payload = _refuter([_verdict("C1", "REFUTED", evidence="scripts/x.py:1")])
+    assert restated_citation_claims(claims, payload) == []
