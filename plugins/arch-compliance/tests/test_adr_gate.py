@@ -712,3 +712,51 @@ def test_restated_citation_claims_ignores_adverse_verdicts():
     claims = [_claim("C1")]
     payload = _refuter([_verdict("C1", "REFUTED", evidence="scripts/x.py:1")])
     assert restated_citation_claims(claims, payload) == []
+
+
+# --- one reason per claim, and a summary (spec D4) ---------------------------
+
+def test_load_bearing_refuted_mandate_claim_yields_one_reason():
+    claims = [_claim("C1", "root_cause"), _claim("C2", "deletion", load_bearing=False),
+              _claim("C3", "mandate")]
+    payloads = [_refuter([_verdict("C1"), _verdict("C2"), _verdict("C3", "REFUTED")])]
+    result = classify_outcome(spec_kinds=["defect"], claims=claims, payloads=payloads, converged=[])
+    assert sum("C3" in r for r in result.blocking_reasons) == 1
+
+
+def test_load_bearing_adverse_implementability_claim_yields_one_reason():
+    claims = [_claim("C1", "root_cause"), _claim("C2", "deletion", load_bearing=False),
+              _claim("C3", "implementability")]
+    payloads = [_refuter([_verdict("C1"), _verdict("C2"), _verdict("C3", "UNPROVEN")])]
+    result = classify_outcome(spec_kinds=["defect"], claims=claims, payloads=payloads, converged=[])
+    assert sum("C3" in r for r in result.blocking_reasons) == 1
+
+
+def test_non_load_bearing_refuted_mandate_claim_still_blocks_under_rule_3():
+    claims = [_claim("C1", "root_cause"), _claim("C2", "deletion", load_bearing=False),
+              _claim("C3", "mandate", load_bearing=False)]
+    payloads = [_refuter([_verdict("C1"), _verdict("C2"), _verdict("C3", "REFUTED")])]
+    result = classify_outcome(spec_kinds=["defect"], claims=claims, payloads=payloads, converged=[])
+    assert result.outcome == "BLOCKED"
+    assert sum("C3" in r for r in result.blocking_reasons) == 1
+
+
+def test_blocked_on_verdicts_with_no_blocking_finding_has_a_summary():
+    claims, _ = _defect_ok()
+    payloads = [_refuter([_verdict("C1", "REFUTED"), _verdict("C2")])]
+    result = classify_outcome(spec_kinds=["defect"], claims=claims, payloads=payloads, converged=[])
+    assert result.summary == "BLOCKED on 1 claim verdict; no blocking finding"
+
+
+def test_blocked_on_a_finding_names_it_in_the_summary():
+    claims, _ = _defect_ok()
+    payloads = [_refuter([_verdict("C1"), _verdict("C2")],
+                         unanchored=[UnanchoredFinding(summary="s", evidence="e", severity="blocking")])]
+    result = classify_outcome(spec_kinds=["defect"], claims=claims, payloads=payloads, converged=[])
+    assert result.summary == "BLOCKED on 0 claim verdicts and 1 blocking finding"
+
+
+def test_clean_run_has_an_empty_summary():
+    claims, payloads = _defect_ok()
+    assert classify_outcome(spec_kinds=["defect"], claims=claims, payloads=payloads,
+                            converged=[]).summary == ""

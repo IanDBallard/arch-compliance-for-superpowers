@@ -350,6 +350,7 @@ class GateResult(_StrictModel):
     outcome: Outcome
     blocking_reasons: list[str] = Field(default_factory=list)
     absorptions: list[str] = Field(default_factory=list)
+    summary: str = ""   # one-line reason for a BLOCKED outcome; set only by classify_outcome
 
 
 class DesignReviewRun(_StrictModel):

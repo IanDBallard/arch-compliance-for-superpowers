@@ -98,6 +98,7 @@ def render_run_detail(run: DesignReviewRun, result: GateResult) -> str:
         f"Spec: `{run.spec_path}` @ `{run.commit_sha}`",
         f"Kinds: {', '.join(run.spec_kinds)}",
         f"Outcome: **{run.outcome}**",
+        *([result.summary] if result.summary else []),
         f"Claims: {len(run.claims)} · Reviewers: {len(run.payloads)} · "
         f"Converged: {len(run.converged)}",
         "",

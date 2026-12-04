@@ -71,6 +71,8 @@ def format_rollup(run: DesignReviewRun, result: GateResult) -> str:
         "",
         "Converged (reached independently by blind reviewers):",
     ]
+    if result.summary:
+        lines.insert(2, result.summary)   # right after the Outcome line
     if not run.converged:
         lines.append("  No convergence — every finding was reached by one reviewer only.")
     else:

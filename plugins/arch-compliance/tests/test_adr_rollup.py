@@ -362,3 +362,16 @@ def test_silent_repair_section_is_absent_when_no_mechanism_repairs():
     run = _run(payloads=[payload], claims=[], outcome="CLEARED")
     text = format_rollup(run, GateResult(outcome="CLEARED"))
     assert "repair rather than refuse" not in text
+
+
+def test_summary_prints_right_after_the_outcome_line():
+    result = GateResult(outcome="BLOCKED", blocking_reasons=["C1 is REFUTED"],
+                        summary="BLOCKED on 1 claim verdict; no blocking finding")
+    lines = format_rollup(_run(), result).splitlines()
+    assert lines[1].startswith("Outcome: BLOCKED")
+    assert lines[2] == "BLOCKED on 1 claim verdict; no blocking finding"
+
+
+def test_no_summary_line_when_summary_is_empty():
+    lines = format_rollup(_run(), GateResult(outcome="CLEARED")).splitlines()
+    assert "claim verdict" not in lines[2]

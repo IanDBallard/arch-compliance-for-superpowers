@@ -141,3 +141,11 @@ def test_detail_prints_disposition_when_set():
 def test_run_detail_path_requires_runs_dir():
     with pytest.raises(TypeError):
         run_detail_path("docs/X.md", version=1, date="2026-10-12")  # type: ignore[call-arg]
+
+
+def test_detail_prints_the_summary_right_after_the_outcome_line():
+    run, result = _run()
+    result = result.model_copy(update={"summary": "BLOCKED on 1 claim verdict; no blocking finding"})
+    lines = render_run_detail(run, result).splitlines()
+    i = next(n for n, line in enumerate(lines) if line.startswith("Outcome: **"))
+    assert lines[i + 1] == "BLOCKED on 1 claim verdict; no blocking finding"
