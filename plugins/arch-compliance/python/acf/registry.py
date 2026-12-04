@@ -47,6 +47,16 @@ def parse_host_detector_ref(detector: str) -> tuple[str, str]:
     return rel_path, attr
 
 
+def locate_detector_file(tree: RepoTree, detector: str) -> tuple[str, Path | None]:
+    """A host reference's file: its POSIX path, and where it sits in ``tree`` (None if absent).
+
+    The one locator for registry loading, approval digests and the host loader; each
+    caller raises its own exception. ``OSError`` from the stat propagates.
+    """
+    rel_path, _ = parse_host_detector_ref(detector)
+    return rel_path, tree.file(rel_path)
+
+
 class Mandate(BaseModel):
     id: str
     title: str
@@ -182,9 +192,9 @@ def load_mandates(
                     f"active mandate {m.id!r} uses host detector {m.detector!r}; "
                     "pass repo_root to load_mandates"
                 )
-            rel_path, _ = parse_host_detector_ref(m.detector)
+            rel_path = parse_host_detector_ref(m.detector)[0]
             try:
-                module_path = RepoTree(repo_root).file(rel_path)
+                _, module_path = locate_detector_file(RepoTree(repo_root), m.detector)
             except OSError as exc:
                 raise UnknownDetectorError(
                     f"active mandate {m.id!r}: cannot stat host detector file "

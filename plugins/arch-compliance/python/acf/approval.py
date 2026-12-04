@@ -31,6 +31,7 @@ from acf.registry import (
     TIER1_CALL_SITES,
     Mandate,
     MandateRegistry,
+    locate_detector_file,
     parse_host_detector_ref,
 )
 from acf.repo import STORE_REL, RepoTree
@@ -124,20 +125,31 @@ def approval_rows(registry: MandateRegistry) -> list[Mandate]:
     return sorted(registry.host_rows(TIER1_CALL_SITES), key=lambda m: m.id)
 
 
-def file_digests(repo: Path, rows: list[Mandate]) -> dict[str, str]:
+def located_detector_files(repo: Path, rows: list[Mandate]) -> dict[str, Path]:
+    """Each host row's detector file, keyed by its POSIX path, located inside the repo."""
     tree = RepoTree(repo)
-    digests: dict[str, str] = {}
+    located: dict[str, Path] = {}
     for row in rows:
-        rel_path, _ = parse_host_detector_ref(row.detector)
-        if rel_path in digests:
+        rel_path = parse_host_detector_ref(row.detector)[0]
+        if rel_path in located:
             continue
         try:
-            located = tree.file(rel_path)
-            if located is None:
-                raise AcfInputError(
-                    f"host detector file not found: {rel_path!r} under {tree.root.as_posix()}"
-                )
-            digests[rel_path] = hashlib.sha256(located.read_bytes()).hexdigest()
+            _, path = locate_detector_file(tree, row.detector)
+        except OSError as exc:
+            raise AcfInputError(f"cannot read host detector file {rel_path!r}: {exc}") from exc
+        if path is None:
+            raise AcfInputError(
+                f"host detector file not found: {rel_path!r} under {tree.root.as_posix()}"
+            )
+        located[rel_path] = path
+    return located
+
+
+def file_digests(repo: Path, rows: list[Mandate]) -> dict[str, str]:
+    digests: dict[str, str] = {}
+    for rel_path, path in located_detector_files(repo, rows).items():
+        try:
+            digests[rel_path] = hashlib.sha256(path.read_bytes()).hexdigest()
         except OSError as exc:
             raise AcfInputError(f"cannot read host detector file {rel_path!r}: {exc}") from exc
     return digests
