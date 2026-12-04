@@ -28,7 +28,8 @@ def _host(root: Path) -> Path:
     arch = host / "config" / "architecture"
     arch.mkdir(parents=True)
     (arch / "adr.yml").write_text(
-        "runs_dir: reviews/runs\nledger_path: reviews/ledger.jsonl\n", encoding="utf-8")
+        "runs_dir: reviews/runs\nledger_path: reviews/ledger.jsonl\nmax_full_runs: 2\n",
+        encoding="utf-8")
     (arch / "ARCHITECTURE.md").write_text("# Doctrine\n", encoding="utf-8")
     (host / "specs").mkdir()
     (host / "specs" / "THING.md").write_text("# Thing\n", encoding="utf-8")
