@@ -125,3 +125,42 @@ def prior_runs(repo: Path, cfg: AdrHostConfig, spec_path: str) -> RunHistory:
     entries.sort(key=lambda e: (e.version, e.date))
     decisions.sort(key=lambda d: (d.version, d.date))
     return RunHistory(entries, decisions)
+
+
+def _names(d: DecisionRecord, entry: FullRun | LegacyRecord) -> bool:
+    if isinstance(entry, FullRun):
+        return d.after_run == entry.commit_sha
+    return d.after_record == entry.filename
+
+
+def dispatch(history: RunHistory, cfg: AdrHostConfig) -> DispatchResult:
+    """Decide whether the gate dispatches a full run, stops cleared, or asks the owner.
+
+    Applied after the pre-dispatch mechanical stop and before the revision-evidence
+    check, so an owner clearance never meets the response-record stop. Legacy
+    records do not count toward the allowance: the limit counts runs the plugin
+    recorded.
+    """
+    if not history.entries:
+        return DispatchResult("full_run", None, "first run")
+    latest = history.entries[-1]
+    on_latest = [d for d in history.decisions if _names(d, latest)]
+    if any(d.decision in _CLEARING for d in on_latest):
+        return DispatchResult(
+            "cleared", latest.filename, "a clearing decision names the latest entry"
+        )
+    if isinstance(latest, LegacyRecord) and not on_latest:
+        return DispatchResult(
+            "ask_owner", latest.filename,
+            "the latest entry is a legacy record that no decision names",
+        )
+    allowance = cfg.max_full_runs + sum(
+        1 for d in history.decisions if d.decision == "owner_full_rerun"
+    )
+    full = len(history.full_runs)
+    if isinstance(latest, FullRun) and latest.outcome == "BLOCKED" and full >= allowance:
+        return DispatchResult(
+            "ask_owner", latest.filename,
+            f"{full} full runs at an allowance of {allowance}",
+        )
+    return DispatchResult("full_run", latest.filename, f"{full} full runs, allowance {allowance}")

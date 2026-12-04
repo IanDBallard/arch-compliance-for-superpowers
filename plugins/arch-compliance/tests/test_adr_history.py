@@ -111,3 +111,82 @@ def test_malformed_decision_file_raises(tmp_path, text):
 def test_missing_runs_dir_is_an_empty_history(tmp_path):
     h = prior_runs(tmp_path, _cfg(), SPEC)
     assert h.entries == [] and h.decisions == []
+
+
+# --- dispatch rule -----------------------------------------------------------
+
+from acf.adr.history import dispatch  # noqa: E402
+
+LEGACY = "# x\n\n## Outcome: BLOCKED\n"
+
+
+def _hist(tmp_path, files, n=2):
+    for name, text in files:
+        _w(tmp_path, name, text)
+    return prior_runs(tmp_path, _cfg(n), SPEC)
+
+
+def test_first_run_is_full(tmp_path):
+    assert dispatch(prior_runs(tmp_path, _cfg(), SPEC), _cfg()).action == "full_run"
+
+
+def test_under_the_allowance_runs_full(tmp_path):
+    h = _hist(tmp_path, [("FOO_v1_2026-01-01.md", _run("a", "BLOCKED"))])
+    assert dispatch(h, _cfg(2)).action == "full_run"
+
+
+def test_at_the_allowance_after_blocked_asks_the_owner(tmp_path):
+    h = _hist(tmp_path, [("FOO_v1_2026-01-01.md", _run("a", "BLOCKED")),
+                         ("FOO_v2_2026-01-02.md", _run("b", "BLOCKED"))])
+    d = dispatch(h, _cfg(2))
+    assert d.action == "ask_owner" and d.latest == "FOO_v2_2026-01-02.md"
+
+
+def test_owner_full_rerun_allows_one_more_then_asks_again(tmp_path):
+    files = [("FOO_v1_2026-01-01.md", _run("a", "BLOCKED")),
+             ("FOO_v2_2026-01-02.md", _run("b", "BLOCKED")),
+             ("FOO_v2_decision_2026-01-03.md", _decision("owner_full_rerun", after_run="b"))]
+    assert dispatch(_hist(tmp_path, files), _cfg(2)).action == "full_run"
+    _w(tmp_path, "FOO_v3_2026-01-04.md", _run("c", "BLOCKED"))
+    assert dispatch(prior_runs(tmp_path, _cfg(2), SPEC), _cfg(2)).action == "ask_owner"
+
+
+@pytest.mark.parametrize("kind", ["owner_cleared", "verification_pass"])
+def test_a_clearing_decision_on_the_latest_run_stops(tmp_path, kind):
+    h = _hist(tmp_path, [("FOO_v1_2026-01-01.md", _run("a", "BLOCKED")),
+                         ("FOO_v1_decision_2026-01-02.md", _decision(kind, after_run="a"))])
+    assert dispatch(h, _cfg(2)).action == "cleared"
+
+
+def test_a_clearing_decision_on_an_older_run_does_not_clear(tmp_path):
+    h = _hist(tmp_path, [("FOO_v1_2026-01-01.md", _run("a", "BLOCKED")),
+                         ("FOO_v1_decision_2026-01-02.md", _decision("owner_cleared", after_run="a")),
+                         ("FOO_v2_2026-01-03.md", _run("b", "BLOCKED"))], n=5)
+    assert dispatch(h, _cfg(5)).action == "full_run"
+
+
+def test_a_cleared_full_run_under_the_allowance_runs_full(tmp_path):
+    h = _hist(tmp_path, [("FOO_v1_2026-01-01.md", _run("a", "CLEARED")),
+                         ("FOO_v2_2026-01-02.md", _run("b", "CLEARED"))])
+    assert dispatch(h, _cfg(2)).action == "full_run"
+
+
+def test_unresolved_legacy_latest_asks_the_owner_naming_the_file(tmp_path):
+    d = dispatch(_hist(tmp_path, [("FOO_v9_2026-01-01.md", LEGACY)]), _cfg(2))
+    assert d.action == "ask_owner" and d.latest == "FOO_v9_2026-01-01.md"
+
+
+def test_a_decision_naming_the_legacy_record_resolves_it(tmp_path):
+    files = [("FOO_v9_2026-01-01.md", LEGACY),
+             ("FOO_v9_decision_2026-01-02.md",
+              _decision("owner_full_rerun", after_record="FOO_v9_2026-01-01.md"))]
+    assert dispatch(_hist(tmp_path, files), _cfg(2)).action == "full_run"
+    _w(tmp_path, "FOO_v9_decision_2026-01-03.md",
+       _decision("owner_cleared", after_record="FOO_v9_2026-01-01.md"))
+    assert dispatch(prior_runs(tmp_path, _cfg(2), SPEC), _cfg(2)).action == "cleared"
+
+
+def test_legacy_records_do_not_count_toward_the_allowance(tmp_path):
+    files = [(f"FOO_v{i}_2026-01-0{i}.md", LEGACY) for i in range(1, 4)]
+    files.append(("FOO_v4_2026-01-05.md", _run("d", "BLOCKED")))
+    assert dispatch(_hist(tmp_path, files), _cfg(2)).action == "full_run"
