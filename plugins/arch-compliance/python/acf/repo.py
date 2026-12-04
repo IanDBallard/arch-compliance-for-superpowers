@@ -44,6 +44,9 @@ RATCHET_BASELINE_REL = CONFIG_DIR / "fail_loud_ratchet.json"
 #: Host-relative path to the architecture review's declaration.
 REVIEW_REL = CONFIG_DIR / "review.yml"
 
+#: Host-relative path to acf-doctor's declaration (the host's CI files); optional.
+DOCTOR_REL = CONFIG_DIR / "doctor.yml"
+
 #: Host-relative marker that activates ACF in a host repository.
 ENABLED_REL = Path(".acf") / "enabled"
 

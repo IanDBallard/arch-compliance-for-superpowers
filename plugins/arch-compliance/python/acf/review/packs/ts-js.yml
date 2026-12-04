@@ -2,6 +2,7 @@ id: ts-js
 language: typescript
 extends: null
 files: ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.jsx", "**/*.mjs", "**/*.cjs"]
+lint_tools: [eslint]
 hints:
   fail-loud:
     - {pattern: 'catch\s*(\(\s*\w*\s*\))?\s*\{\s*\}', tell: empty catch}
