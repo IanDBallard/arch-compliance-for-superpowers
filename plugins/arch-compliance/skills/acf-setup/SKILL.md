@@ -21,11 +21,13 @@ Complete these steps in order. Create a todo per step and check each off.
 6. Align ARCHITECTURE.md (prompt if host already has one)
 6b. Write `config/architecture/review.yml` (ask the user for every value)
 6c. Wire `<host>/AGENTS.md` pointer (optional `<host>/CLAUDE.md` `@AGENTS.md`)
+6d. Write `config/architecture/adr.yml` (ask the user for every value)
 7. Write `.acf/enabled` (Claude hooks) + hookless/sandbox note
    - When `mandates.yml` has host rows, follow `acf-approve`; one approval covers every worktree of the repository whose host rows and detector files match. Never add `--trusted-checkout`
    - Offer the user these `permissions.ask` rules for `~/.claude/settings.json`, which back the plugin's approval hook with a documented prompt: `Bash(acf-allow:*)`, `Bash(python -m acf.cli_allow:*)`, `PowerShell(acf-allow:*)`, `PowerShell(python -m acf.cli_allow:*)` and `Edit(~/.acf/**)`. Add them only on the user's yes
 8. Print pre-push / CI snippets + offer `## Local verification` in `ARCHITECTURE.md`
 9. Smoke-run `acf-check-diff --call-site precommit`
+9b. Run `acf-doctor --repo .`
 10. Summarize what was written and next steps (`/acf-mandate`, `/architecture-review`)
 
 ## Step 1 — Superpowers prerequisite
@@ -184,6 +186,18 @@ Keep `config/architecture/ARCHITECTURE.md` and `mandates.yml` as sole owner of h
 
 On confirmation, offer `@AGENTS.md` in `<host>/CLAUDE.md` (note: start Claude Code at repo root; subdirectories or nested `.worktrees/<branch>` trigger a one-time external-import prompt).
 
+## Step 6d — Write `adr.yml`
+
+The adversarial design gate reads `<host>/config/architecture/adr.yml`. Every field is
+required and none has a default. Ask the user for each value, as in step 6b, and ask
+before replacing an existing file.
+
+| Field | Meaning |
+|-------|---------|
+| `runs_dir` | repository-relative POSIX directory for run details and decision files |
+| `ledger_path` | repository-relative POSIX path of the efficacy ledger (JSONL) |
+| `max_full_runs` | integer of at least 1: full blind runs per spec before the owner decides; print `2` as a suggestion, not a default |
+
 ## Step 7 — Enable hooks marker
 
 Write an empty (or one-line) marker file:
@@ -287,12 +301,9 @@ After Step 8's CLI probe confirms active site(s), offer (on confirmation) to wri
 
 `--call-site {ci,precommit}` is required and selects the rows that run: only active rows that declare that site. `precommit` is the local git-hook site, whichever hook runs it. A site that selects no active `ast`/`guard` row is refused (exit 1), not reported as a clean run.
 
-### Upgrading a host installed before `--call-site` (v0.2.4)
-
-- Add `precommit` to the `call_sites` of each `ast`/`guard` row the host wants checked before a push. Registries copied from a profile before this release declare no `precommit` site (typically `[ci, hook]`), and a `--call-site precommit` run that selects no active row is refused ("selects no active", exit 1), never a silent pass.
-- Add `--call-site ci` / `--call-site precommit` to the host's own CI and local hook invocations; omitting it exits 2 with a usage error.
-- Set `status: unenforced` on any `partial` row whose detector or prompt does not exist yet; an active (`enforced` or `partial`) row naming a missing one is refused when the registry loads.
-- Load-time refusals also cover a `call_sites` value outside `ci`, `precommit`, `hook`, `posttooluse`, `audit` (for example `pre-commit` is refused; use `precommit`), an active `ast`/`guard` row whose only site is `audit`, and an active non-built-in row that reuses a built-in mandate id (reserved).
+If the host runs ACF in CI, offer to declare its CI files in
+`config/architecture/doctor.yml` (`ci_files: [<file or directory>]`); without it
+`acf-doctor` skips its pin and `llm`-row checks. Read `reference.md` to upgrade an older host.
 
 Remind them the CLI defaults to `<repo>/config/architecture/mandates.yml`. Install the `acf` package into the environment used by local hooks; the CI action installs its own (`pip install` from the marketplace plugin’s Python package / editable install as documented in the repo README).
 
@@ -315,14 +326,19 @@ Success criteria:
 
 Optional friend-bar tip: plant a temporary empty `catch {}` (TS) or bare `except:` (Python), stage it, re-run with `--mode staged --call-site precommit`, confirm BLOCK/WARN, then revert.
 
+## Step 9b — Doctor
+
+From the host root, run `acf-doctor --repo .` and report every line. An ERROR (exit 1)
+is a setup defect to fix before the summary; a WARN is reported.
+
 ## Step 10 — Done summary
 
 Tell the user:
 
 - Languages detected and which profile(s) were applied
-- Paths written: `config/architecture/mandates.yml`, `config/architecture/ARCHITECTURE.md` (including `## Local verification` if confirmed), `config/architecture/review.yml`, `AGENTS.md` (and `CLAUDE.md` `@AGENTS.md` if confirmed), `.acf/enabled`
+- Paths written: `config/architecture/mandates.yml`, `config/architecture/ARCHITECTURE.md` (including `## Local verification` if confirmed), `config/architecture/review.yml`, `config/architecture/adr.yml` (and `doctor.yml` if declared), `AGENTS.md` (and `CLAUDE.md` `@AGENTS.md` if confirmed), `.acf/enabled`
 - That pre-push/CI snippets were printed (not necessarily applied)
-- Smoke command result
+- Smoke command result and the `acf-doctor` lines
 - Next: customize with `/acf-mandate`; full audit later with `/architecture-review`
 - Host config overrides plugin templates from now on
 

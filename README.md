@@ -118,7 +118,7 @@ already has, so an existing ledger stays readable.
 
 **The gate's skills live here too** (`skills/adversarial-design-review/`,
 `skills/responding-to-adversarial-review/`). A host enables them by writing
-`config/architecture/adr.yml` (`runs_dir`, `ledger_path`) and keeping its doctrine
+`config/architecture/adr.yml` (`runs_dir`, `ledger_path`, `max_full_runs`) and keeping its doctrine
 at `config/architecture/ARCHITECTURE.md`, which may point to other documents; a
 pointer still carries every heading its mandates' `arch_anchor` values name.
 
@@ -148,6 +148,14 @@ The other hooks are a true no-op (exit 0, no third-party imports) until `.acf/en
 - **Typed terminal confirmation in `acf-allow`:** Outside `CLAUDE_CODE_CHILD_SESSION == "1"`, `acf-allow` flushes `stdout` and requires typing `<fingerprint[:8]>` (or `revoke` for `--revoke`) on `stdin`, failing closed on `EOF` / `NUL` / empty pipes.
 - **Cross-harness workspace pointer:** `/acf-setup` Step 6c writes `<host>/AGENTS.md` (with optional `@AGENTS.md` in `<host>/CLAUDE.md`) and Step 8 offers `## Local verification` in `<host>/config/architecture/ARCHITECTURE.md` for confirmed active call sites.
 - **Bounded skill bodies:** `adversarial-design-review` and `post-merge-housekeeping` extract reference tables into `reference.md` so every `SKILL.md` body stays under `24,000` CRLF bytes.
+
+### Upgrading a host to the declared run limit and `acf-doctor` (v0.4.0)
+
+- Add `max_full_runs: <n>` to `config/architecture/adr.yml`. The gate, `post-merge-housekeeping` and `responding-to-adversarial-review` refuse until it is there; `/acf-setup` step 6d writes it. After that many full runs on a spec whose latest run is BLOCKED, the gate asks the owner to clear it or run once more, and records the answer.
+- A verification pass, and every owner decision, now writes a decision file under `runs_dir` and a `GateDecision` ledger row. A spec whose latest run file is in an older hand-written layout gets one owner question the next time the gate runs on it, answered once as a decision with `After record:`.
+- `acf-check-diff` prints one stderr notice per active `llm` row declared at the site it runs (it never runs llm rows); its exit code does not change. Run `acf-check-llm` in CI for such a row, or move the row to `call_sites: [audit]` through `/acf-mandate`.
+- New `acf-doctor --repo .` reports setup drift: a `check-diff` action pin that differs from the installed plugin (WARN), a host detector naming a lint tool of the host's declared packs with no edit-time site (WARN), and an `llm` row at a diff site that no declared CI file runs (ERROR). Declare the CI files in `config/architecture/doctor.yml` (`ci_files: [<file or directory>]`); without it the pin and `llm`-row checks are skipped.
+- Bump the check-diff action pin to `@v0.4.0`.
 
 ### Upgrading to repository-wide, prompt-given approval (v0.3.5)
 

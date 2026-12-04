@@ -1,6 +1,6 @@
 [project]
 name = "acf"
-version = "0.3.8"
+version = "0.4.0"
 license = {text = "GPL-3.0-or-later"}
 requires-python = ">=3.11"
 dependencies = [
@@ -20,6 +20,7 @@ acf-allow = "acf.cli_allow:main"
 acf-approval-status = "acf.cli_approval_status:main"
 acf-check-diff = "acf.cli_check_diff:main"
 acf-check-llm = "acf.cli_check_llm:main"
+acf-doctor = "acf.cli_doctor:main"
 
 [tool.pytest.ini_options]
 testpaths = ["plugins/arch-compliance/tests", "tests"]

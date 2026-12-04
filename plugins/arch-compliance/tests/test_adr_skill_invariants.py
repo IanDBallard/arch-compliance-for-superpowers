@@ -124,7 +124,8 @@ def test_housekeeping_skill_invariants():
     for required in (
         "dispatch_commit_sha",
         "_response_",
-        "(int(N),",
+        "prior_runs(",
+        "acf-doctor",
         "## Post-merge",
         "not declared in ## Post-merge, skipped",
         "refs/remotes/origin/HEAD",
@@ -170,5 +171,32 @@ def test_housekeeping_skill_invariants():
     for block in py_blocks:
         assert "absorbed=0" not in block.replace(" ", "")
     assert "post-merge-housekeeping" in _read(GATE / "SKILL.md")
-    assert "(int(N), <date>)" in _read(GATE / "SKILL.md")
+    assert "prior_runs(" in _read(GATE / "SKILL.md")
     assert "post-merge-housekeeping" in _read(RESPOND / "SKILL.md")
+
+
+def test_gate_applies_the_dispatch_rule_between_the_mechanical_stop_and_2b_ii():
+    body = _read(GATE / "SKILL.md")
+    assert "from acf.adr import dispatch, prior_runs" in body
+    assert body.index("**2b.") < body.index("dispatch(history, cfg)") < body.index("**2b-ii.")
+    for needle in ("restated_citation_claims(", "append_decision(", "decision_path("):
+        assert needle in body, needle
+    assert "CLEARED_BY_VERIFICATION_PASS" not in body
+    assert "verification pass writes no" not in body.lower()
+
+
+def test_gate_failure_table_names_the_dispatch_exits():
+    table = _read(GATE / "reference.md")
+    for needle in ("dispatch `cleared`", "dispatch `ask_owner`", "malformed decision file"):
+        assert needle in table, needle
+
+
+def test_responding_skill_keeps_the_verification_pass_decision():
+    assert "owes no response record" in _read(RESPOND / "SKILL.md")
+
+
+def test_setup_and_mandate_skills_run_the_doctor():
+    setup = _read(SKILLS / "acf-setup" / "SKILL.md")
+    for needle in ("6d", "max_full_runs", "acf-doctor"):
+        assert needle in setup, needle
+    assert "acf-doctor" in _read(SKILLS / "acf-mandate" / "SKILL.md")

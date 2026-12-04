@@ -398,3 +398,33 @@ def test_not_needed_runs_no_git(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     monkeypatch.setattr("acf.diff.run_git", boom)
     repo = _repo(tmp_path, [_manual("m")])
     assert check_approval(repo, _registry(repo), HOOK_CALL_SITES).state is ApprovalState.NOT_NEEDED
+
+
+def test_located_detector_files_maps_each_rel_path_once(tmp_path: Path) -> None:
+    from acf.approval import located_detector_files
+
+    repo = _repo(tmp_path, [_host("h.one", "[ci]"), _host("h.two", "[ci]", param="b")])
+    located = located_detector_files(repo, approval_rows(_registry(repo)))
+    assert list(located) == ["hostdet/rules.py"]
+    assert located["hostdet/rules.py"].read_text(encoding="utf-8").startswith("def check")
+
+
+def test_located_detector_files_names_a_missing_file(tmp_path: Path) -> None:
+    from acf.approval import located_detector_files
+
+    repo = _repo(tmp_path, [_host("h.one", "[ci]")])
+    rows = approval_rows(_registry(repo))
+    (repo / "hostdet" / "rules.py").unlink()
+    with pytest.raises(AcfInputError, match="host detector file not found: 'hostdet/rules.py'"):
+        located_detector_files(repo, rows)
+
+
+def test_locate_detector_file_is_the_one_per_reference_locator(tmp_path: Path) -> None:
+    from acf.registry import locate_detector_file
+    from acf.repo import RepoTree
+
+    repo = _repo(tmp_path, [_host("h.one", "[ci]")])
+    tree = RepoTree(repo)
+    rel, path = locate_detector_file(tree, "hostdet/rules.py:check")
+    assert rel == "hostdet/rules.py" and path is not None and path.name == "rules.py"
+    assert locate_detector_file(tree, "hostdet/absent.py:check") == ("hostdet/absent.py", None)

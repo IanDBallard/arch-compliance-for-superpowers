@@ -50,6 +50,8 @@ class TechPack(BaseModel):
     extends: str | None = None
     files: list[str]
     hints: dict[str, list[Hint]] = Field(default_factory=dict)
+    #: Lint tools this technology is checked by; acf-doctor flags a host detector naming one.
+    lint_tools: list[str] = Field(default_factory=list)
 
 
 def _available() -> list[str]:

@@ -125,10 +125,30 @@ no ledger row.
 
 Unresolved citations are already a hard fail in step 2.
 
-**2b-ii. Revision-evidence check (re-runs only).** A run is a re-run when a run
-detail for this spec exists in this checkout under the declared `runs_dir` — a file
-shaped `<SPEC_STEM>_v<N>_<date>.md`, **excluding** files with a `_response_` segment.
-Select the one with the highest `(int(N), <date>)` and read its `Outcome:` line.
+**2b-i. Dispatch rule.** Read the spec's run history from the committed files under
+`runs_dir` (never the ledger) and apply the declared `max_full_runs`:
+
+```python
+from acf.adr import dispatch, prior_runs
+history = prior_runs(repo, cfg, spec_path)
+decision = dispatch(history, cfg)
+print(decision.action, decision.latest, decision.reason)
+```
+
+- `cleared` → a verification pass or owner decision names the latest run: report the
+  spec cleared and stop. No dispatch, no ledger row.
+- `ask_owner` → print the latest run's `## Blocking reasons`, or name the legacy
+  record, and ask the owner: **clear**, or **one more full run** with a stated reason.
+  Neither is a default. Write the answer as a decision (**Decisions**, below); on
+  **one more full run**, continue at 2b-ii.
+- `full_run` → continue at 2b-ii.
+
+A malformed decision file raises `AcfInputError`: stop, no dispatch, no ledger row.
+
+**2b-ii. Revision-evidence check (re-runs only).** A run is a re-run when
+`history.full_runs` is non-empty. Select its latest entry and read its outcome. When
+the latest of `history.entries` is a legacy record the owner chose to re-run, no
+evidence stop applies; it is still a re-run for step 3.
 
 - **BLOCKED** → require the author response record under the declared `runs_dir`,
   named `<SPEC_STEM>_v<N>_response_<date>.md` (`N` = the blocked
@@ -139,8 +159,8 @@ Select the one with the highest `(int(N), <date>)` and read its `Outcome:` line.
   (presence only — its quality is never adjudicated). Anything missing is a
   mechanical stop: print what is missing, hand the author
   `responding-to-adversarial-review`, no dispatch, no ledger row.
-- **Any cleared variant** (including `CLEARED_WITH_ABSORPTIONS` and
-  `CLEARED_BY_VERIFICATION_PASS`) → no evidence stop, but still a re-run for step 3.
+- **`CLEARED` or `CLEARED_WITH_ABSORPTIONS`** → no evidence stop, but still a re-run
+  for step 3.
 - **No run detail, but a response record for this stem exists** → the branch carries
   a revision answering a review this checkout cannot see. Stop and say so — no
   dispatch, no ledger row. Never treat it as a first run.
@@ -182,8 +202,8 @@ anchored on: `carried` when that list contains a statement-equivalent claim abou
 same subject (IDs need not match; extraction renumbers per run); `delta` otherwise;
 **ambiguity resolves to `delta`**. The git diff between the reviewed commits is
 auxiliary evidence, never the rule. If the most recent detail has no `## Claims`
-section (it predates the section, or is a verification-pass record), fall back to the
-latest detail that has one, else to blocking-reason prose plus the diff. Dispositions
+section (it predates the section), fall back to the latest of `history.full_runs`
+that has one, else to blocking-reason prose plus the diff. Dispositions
 are held with the step-4 predictors and are **never** handed to reviewers.
 
 **4. Capture the ledger predictors — before dispatch,** so they cannot be back-fitted
@@ -229,10 +249,26 @@ payloads = [
 ]
 ```
 
-`ReviewerContractViolationError` **aborts the run**: surface the message verbatim.
-There is no per-reviewer FAILED status and no partial acceptance — absorbing a
-malformed verdict is indistinguishable from a clean pass. Re-dispatch that reviewer
-once with the same inputs; on a second violation, report the raw payload and stop.
+`ReviewerContractViolationError` **aborts the run** unless a re-dispatch replaces the
+payload: surface the message verbatim. There is no per-reviewer FAILED status and no
+partial acceptance — absorbing a malformed verdict is indistinguishable from a clean
+pass.
+
+**Re-dispatch: at most once per reviewer per run,** on either trigger:
+
+1. `ReviewerContractViolationError` → the same inputs. A second violation: report the
+   raw payload and stop.
+2. The payload parses but `restated_citation_claims` returns claim ids → the same
+   inputs plus one line naming those ids as claims whose evidence offered only the
+   spec's citation. A second restatement blocks in `classify_outcome`.
+
+```python
+from acf.adr import restated_citation_claims
+restated = {p.reviewer: ids for p in payloads if (ids := restated_citation_claims(claims, p))}
+```
+
+The replacement replaces the first payload whole: still four payloads, no merged
+verdicts. A reviewer re-dispatched for trigger 1 is not re-dispatched for trigger 2.
 
 **7. Group convergence candidates, then adjudicate them yourself.**
 
@@ -350,7 +386,8 @@ them; the run detail plus this print are the record, and
 If this checkout is a linked worktree (`git rev-parse --git-common-dir` is not this
 tree's own `.git`), say so: the ledger row and run detail are local to this branch. A
 JSONL append will conflict on merge; resolve it by keeping every unique
-`spec_path`+`commit_sha` record from both sides, never by taking one side. Do not
+`spec_path`+`commit_sha` record, and every unique `GateDecision` keyed on
+`spec_path`+target+`decision`, from both sides, never by taking one side. Do not
 invent a second write path.
 
 **11. State the next step; for a non-`BLOCKED` outcome, mint the header line
@@ -407,17 +444,29 @@ the user's approval to proceed in the spec header, minting:
 user-approved (repo @ <sha>)
 ```
 
-**A verification pass writes no ledger record.** No model accepts one: a
-verification pass is not a dispatch, so `LedgerRow` rejects it (its `outcome`
-Literal has no `CLEARED_BY_VERIFICATION_PASS`, and it requires the dispatch
-measurements — `tokens`, `wall_clock_s`, `findings_by_lens_severity` — that a pass
-never produces), and `LedgerAmendment` cannot express a clearance at all (it carries
-no `outcome`, and matches on `spec_path` + `commit_sha`, which a pass has no
-dispatch commit for). Both are `extra="forbid"`. Do not hand-write a
-verification-pass record around that contract. Until a model exists, the **spec header line above is the record** —
-mint it, and leave the ledger alone. Adding the model is a
-persistence-format change: it needs a spec and a gate run, not an inline fix during
-a pass.
+**Decisions.** A verification pass, and the owner's answer at `ask_owner`
+(`owner_cleared` or `owner_full_rerun`), write two records: a decision file, which
+step 2b-i reads, and a `GateDecision` ledger row. The target is the latest entry of
+`history.entries`: `run_commit_sha` is its commit when it is a full run; otherwise
+`after_record` is its filename. Exactly one is set.
+
+```python
+from acf.adr import GateDecision, append_decision, decision_path
+path = decision_path(spec_path, version=N, date=today_iso, runs_dir=repo / cfg.runs_dir)
+target = f"After run: {run_commit_sha}" if run_commit_sha else f"After record: {after_record}"
+path.write_text(f"""Decision: {kind}
+Spec: {spec_path} @ {decision_commit_sha}
+{target}
+Reason: {reason}
+""", encoding="utf-8", newline="")
+append_decision(GateDecision(spec_path=spec_path, date=today_iso, decision=kind,
+                             run_commit_sha=run_commit_sha, after_record=after_record,
+                             decision_commit_sha=decision_commit_sha, reason=reason),
+                repo / cfg.ledger_path)
+```
+
+Re-read the ledger's last line and confirm its `spec_path`, `decision` and target, then
+commit both files. A verification pass still mints its header line above.
 
 Re-measuring named facts is not adjudication. **When any doubt exists about which
 class a revision is, it is a mechanism revision.**

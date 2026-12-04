@@ -41,6 +41,9 @@ succeeded and the write itself fails.
 |---|---|---|
 | Spec is docs/measurement only | — | Decline with a stated reason; no dispatch. |
 | Step 2b mechanical hit | — | Stop before extract/dispatch; no ledger row. |
+| Step 2b-i: dispatch `cleared` | — | Report the spec cleared; no dispatch, no ledger row. |
+| Step 2b-i: dispatch `ask_owner` | — | No dispatch, no `LedgerRow`; the owner's answer writes a decision file and a `GateDecision` row. |
+| Step 2b-i: malformed decision file | `AcfInputError` | Stop; no dispatch, no ledger row. |
 | 2b-ii: response record missing, blocking line uncovered, or sweep section absent | — | Mechanical stop before extract/dispatch; no ledger row; hand the author responding-to-adversarial-review. |
 | 2b-ii: response record present but its run detail absent | — | Stop and say so; no dispatch, no ledger row — never treat as a first run. |
 | Spec fits neither defect nor feature (step 1) | `SpecKindUndeterminedError` | You raise it yourself, before dispatch; name what you read and why it fit neither. |

@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "arch-compliance",
   "displayName": "Architecture Compliance Framework",
-  "version": "0.3.8",
+  "version": "0.4.0",
   "description": "Architecture Compliance Framework companion for Superpowers: mandate registry, dual TS/Python gates, LLM judge, and audit.",
   "author": {
     "name": "IanDBallard"

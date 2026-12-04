@@ -84,7 +84,7 @@ def _file_line_tokens(text: str) -> set[str]:
     return {m.group(0).casefold() for m in _FILE_LINE_RE.finditer(text)}
 
 
-def _is_uncorroborated_citation_copy(claim: Claim, verdict: ClaimVerdict) -> bool:
+def is_restated_citation(claim: Claim, verdict: ClaimVerdict) -> bool:
     """True when a SURVIVED verdict offers nothing beyond the claim's own citation.
 
     Comparison is by extracted file:line token, not naive full-string equality —
@@ -113,6 +113,20 @@ def _is_uncorroborated_citation_copy(claim: Claim, verdict: ClaimVerdict) -> boo
         return False
     # Fires only when the citation is the ONLY line the evidence offers.
     return evidence_tokens == {citation_token}
+
+
+def restated_citation_claims(claims: list[Claim], payload: ReviewerPayload) -> list[str]:
+    """Ids of load-bearing claims whose SURVIVED evidence only restates the spec's citation.
+
+    The gate's step 6 calls this to decide a reviewer's one re-dispatch (spec D3);
+    ``classify_outcome`` rule 1 applies the same per-pair predicate, so a second
+    restatement in the replacement payload still blocks.
+    """
+    by_id = {c.id: c for c in claims if c.load_bearing}
+    return [
+        v.id for v in payload.claim_verdicts
+        if v.id in by_id and is_restated_citation(by_id[v.id], v)
+    ]
 
 
 def classify_outcome(
@@ -154,17 +168,22 @@ def classify_outcome(
     )
 
     # Blocking 1 — a load-bearing claim that a second reader could not re-derive.
+    # ``rule1_ids`` keeps rules 3 and 3b from adding a second reason for the same
+    # claim (spec D4): one claim, one blocking reason.
+    rule1_ids: set[str] = set()
     for claim in claims:
         if not claim.load_bearing:
             continue
         verdict = verdicts.get(claim.id)
+        if verdict is None or is_restated_citation(claim, verdict) or verdict.verdict in _ADVERSE:
+            rule1_ids.add(claim.id)
         if verdict is None:
             blocking.append(
                 f"load-bearing claim {claim.id} ({claim.family}) received no verdict "
                 "from any reviewer — an unadjudicated claim is not established"
                 f"{orphan_note}"
             )
-        elif _is_uncorroborated_citation_copy(claim, verdict):
+        elif is_restated_citation(claim, verdict):
             blocking.append(
                 f"load-bearing claim {claim.id} ({claim.family}) is SURVIVED but its "
                 f"evidence ({verdict.evidence!r}) merely restates the spec's own "
@@ -201,7 +220,7 @@ def classify_outcome(
         if claim.family != "mandate":
             continue
         verdict = verdicts.get(claim.id)
-        if verdict is not None and verdict.verdict == "REFUTED":
+        if verdict is not None and verdict.verdict == "REFUTED" and claim.id not in rule1_ids:
             blocking.append(
                 f"mandate claim {claim.id} is REFUTED: {verdict.reasoning}"
             )
@@ -218,12 +237,13 @@ def classify_outcome(
         if claim.family != "implementability":
             continue
         verdict = verdicts.get(claim.id)
-        if verdict is not None and verdict.verdict in _ADVERSE:
+        if verdict is not None and verdict.verdict in _ADVERSE and claim.id not in rule1_ids:
             blocking.append(
                 f"implementability claim {claim.id} is {verdict.verdict}: "
                 f"{verdict.reasoning}"
             )
 
+    claim_blocks = len(blocking)   # rules 1-3b judge claims; rules 4-5 are findings
     for payload in payloads:
         # Blocking 4 — superstition: a mechanism with no producer to point at.
         if isinstance(payload, HardeningPayload):
@@ -291,4 +311,18 @@ def classify_outcome(
         outcome = "CLEARED_WITH_ABSORPTIONS"
     else:
         outcome = "CLEARED"
-    return GateResult(outcome=outcome, blocking_reasons=blocking, absorptions=absorptions)
+    return GateResult(
+        outcome=outcome, blocking_reasons=blocking, absorptions=absorptions,
+        summary=_summary(claim_blocks, len(blocking) - claim_blocks),
+    )
+
+
+def _summary(claim_blocks: int, finding_blocks: int) -> str:
+    """One line naming which rule classes blocked (spec D4); empty when nothing did."""
+    if not claim_blocks and not finding_blocks:
+        return ""
+    verdicts = f"{claim_blocks} claim verdict{'' if claim_blocks == 1 else 's'}"
+    if not finding_blocks:
+        return f"BLOCKED on {verdicts}; no blocking finding"
+    return (f"BLOCKED on {verdicts} and {finding_blocks} blocking "
+            f"finding{'' if finding_blocks == 1 else 's'}")

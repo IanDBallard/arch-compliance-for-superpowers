@@ -25,12 +25,11 @@ its own concern's rule.
 or user override after a blocked full run updates the spec's `**Adversarial review:**`
 header to the verification-pass or override commit SHA, but writes **no** `LedgerRow`.
 `LedgerAmendment` matches the prior `LedgerRow` by `spec_path` + `commit_sha`.
-Meanwhile, `repo / cfg.runs_dir` also holds author response records named
-`<SPEC_STEM>_v<N>_response_<date>.md`, which have no `Spec: ... @ ...` line, and
-lexicographic sorting fails once `N >= 10`. Always resolve `dispatch_commit_sha` by
-selecting the file in `repo / cfg.runs_dir` shaped `<STEM>_v<N>_<YYYY-MM-DD>.md`
-(excluding `_response_` files) with the **highest `(int(N), YYYY-MM-DD)`** and reading
-`<commit_sha>` from its line 3 (``Spec: `<spec_path>` @ `<commit_sha>` ``). Never take
+A verification pass or owner decision writes a decision file and a `GateDecision`
+row instead, and `repo / cfg.runs_dir` also holds response records. Always resolve
+`dispatch_commit_sha` as `prior_runs(repo, cfg, spec_path).full_runs[-1].commit_sha`,
+the one selector of a spec's run history, which reads neither. When the latest of its
+`entries` is a legacy record, report it and do not amend. Never take
 `commit_sha` from the spec header and never parse the ledger file inline.
 
 **Counter provenance (`absorbed`, `rejected`, `blocks_overturned`, `escapes`):**

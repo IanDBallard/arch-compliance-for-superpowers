@@ -47,6 +47,16 @@ def parse_host_detector_ref(detector: str) -> tuple[str, str]:
     return rel_path, attr
 
 
+def locate_detector_file(tree: RepoTree, detector: str) -> tuple[str, Path | None]:
+    """A host reference's file: its POSIX path, and where it sits in ``tree`` (None if absent).
+
+    The one locator for registry loading, approval digests and the host loader; each
+    caller raises its own exception. ``OSError`` from the stat propagates.
+    """
+    rel_path, _ = parse_host_detector_ref(detector)
+    return rel_path, tree.file(rel_path)
+
+
 class Mandate(BaseModel):
     id: str
     title: str
@@ -147,6 +157,21 @@ class MandateRegistry(BaseModel):
         return [m for m in self.active(call_sites, detection=detection) if m.is_host_row]
 
 
+
+def unrun_llm_rows(registry: MandateRegistry, sites: frozenset[str]) -> list[tuple[Mandate, str]]:
+    """Each active llm row at each of ``sites``, as ``(row, site)``, sites in sorted order.
+
+    acf-check-diff runs only ast and guard rows, so an llm row declared at a diff site
+    runs there only if the host also runs acf-check-llm. The one owner of this
+    selection; acf-check-diff's notice and acf-doctor's check both read it.
+    """
+    return [(m, s) for s in sorted(sites) for m in registry.active(frozenset({s}), detection="llm")]
+
+
+def unrun_llm_notice(row: Mandate, site: str) -> str:
+    return f"{row.id}: llm row at {site} is not run by acf-check-diff; run acf-check-llm on the same diff"
+
+
 def load_mandates(
     path: Path,
     *,
@@ -182,9 +207,9 @@ def load_mandates(
                     f"active mandate {m.id!r} uses host detector {m.detector!r}; "
                     "pass repo_root to load_mandates"
                 )
-            rel_path, _ = parse_host_detector_ref(m.detector)
+            rel_path = parse_host_detector_ref(m.detector)[0]
             try:
-                module_path = RepoTree(repo_root).file(rel_path)
+                _, module_path = locate_detector_file(RepoTree(repo_root), m.detector)
             except OSError as exc:
                 raise UnknownDetectorError(
                     f"active mandate {m.id!r}: cannot stat host detector file "

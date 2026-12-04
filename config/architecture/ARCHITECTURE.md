@@ -159,7 +159,10 @@ PostToolUse site (`HOOK_CALL_SITES`); together they are the Tier-1 sites
 (`TIER1_CALL_SITES`). `precommit` is the local git-hook site, whichever hook (pre-commit or
 pre-push) runs it. `acf-check-diff` requires `--call-site {ci,precommit}` and runs
 only rows that are active (not `unenforced`) and declare that site; a site that selects
-no active `ast` or `guard` row is refused, not reported as a clean run. The PostToolUse
+no active `ast` or `guard` row is refused, not reported as a clean run. An active `llm` row
+declaring a diff site is not run by `acf-check-diff`: it prints one notice per such row
+to stderr (`acf.registry.unrun_llm_rows`) and keeps its exit code, and `acf-doctor`
+reports the row as an ERROR when no CI file the host declares names `acf-check-llm`. The PostToolUse
 hook runs rows declaring `hook` or `posttooluse`. A row declaring only `[ci]` is not
 reported by the hook or by a `precommit` run. An active `ast` or `guard` row declares at
 least one Tier-1 site. `call_sites` select the Tier-1 gate sites and nothing else: the
@@ -265,9 +268,9 @@ known origin-host (`HistoricMansions`) vocabulary; the other three skills in
 ## Frozen ledger format
 
 A `LedgerRow` or `LedgerAmendment` field changes only through a spec and a gate run; the
-ledger is append-only and nothing moves. A verification pass writes no ledger record; the
-spec's header line is its record. Source:
-`plugins/arch-compliance/skills/adversarial-design-review/SKILL.md:410-420`. Row:
+ledger is append-only and nothing moves. A verification pass or owner decision writes a
+decision file and a `GateDecision` row; `LedgerRow` and `LedgerAmendment` do not change.
+Source: `plugins/arch-compliance/skills/adversarial-design-review/SKILL.md:447-469`. Row:
 `plugin.frozen-ledger-format`.
 
 ## Live consumers

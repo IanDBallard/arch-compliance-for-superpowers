@@ -2,6 +2,7 @@ id: python
 language: python
 extends: null
 files: ["**/*.py"]
+lint_tools: [ruff, flake8, pylint]
 hints:
   fail-loud:
     - {pattern: '^\s*except\s*:', tell: bare except}

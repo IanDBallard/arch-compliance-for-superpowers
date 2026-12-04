@@ -21,7 +21,7 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, model_validator
 from acf.engine import parse_python, validate_hit_fields, validate_posix_rel_path
 from acf.exceptions import AcfInputError, DetectorPackError, UnknownDetectorError
 from acf.finding import Finding, Severity
-from acf.registry import Mandate, MandateRegistry, parse_host_detector_ref
+from acf.registry import Mandate, MandateRegistry, locate_detector_file, parse_host_detector_ref
 from acf.repo import RepoTree
 
 _ACTIVE_ROOT: Path | None = None
@@ -86,7 +86,7 @@ def load_host_detector(
             f"host detectors already loaded from {_ACTIVE_ROOT.as_posix()}; one host root per process"
         )
     try:
-        module_path = tree.file(rel_path)
+        _, module_path = locate_detector_file(tree, detector)
     except OSError as exc:
         raise UnknownDetectorError(
             f"host detector {detector!r}: cannot stat {rel_path!r}: {_describe(exc)}"

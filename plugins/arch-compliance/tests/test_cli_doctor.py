@@ -1,0 +1,184 @@
+"""acf-doctor: host setup drift (spec D6).
+
+Framework mechanics live here; the lint tool names come from the technology packs the
+host declares (its review declaration), and the CI files from the host's doctor
+declaration. A check whose declaration is absent is skipped.
+"""
+from __future__ import annotations
+
+import shutil
+from importlib.metadata import version
+from pathlib import Path
+
+import pytest
+
+from acf.cli_doctor import main
+from acf.review.packs import load_packs
+
+PROFILES = Path(__file__).resolve().parents[1] / "profiles"
+
+ROW = """- id: h.lint
+  title: t
+  severity: BLOCK
+  detection: ast
+  detector: det/rules.py:check
+  languages: python
+  call_sites: {sites}
+  exemption_tokens: []
+  status: enforced
+  arch_anchor: "## X"
+"""
+
+REVIEW = """report_dir: docs/reviews
+baseline_path: docs/reviews/baseline.json
+baseline_max_age_days: 30
+baseline_max_commits: 250
+packs: {packs}
+subsystems: []
+exclude: []
+"""
+
+
+def _host(
+    tmp_path: Path,
+    *,
+    workflow: str | None = None,
+    ci_files: str | None = None,
+    detector: str = "def check(x): return []\n",
+    sites: str = "[ci, precommit]",
+    packs: str | None = "[python]",
+) -> Path:
+    cfg = tmp_path / "config" / "architecture"
+    cfg.mkdir(parents=True)
+    (cfg / "mandates.yml").write_text(ROW.format(sites=sites), encoding="utf-8")
+    if packs is not None:
+        (cfg / "review.yml").write_text(REVIEW.format(packs=packs), encoding="utf-8")
+    (tmp_path / "det").mkdir()
+    (tmp_path / "det" / "rules.py").write_text(detector, encoding="utf-8")
+    if workflow is not None:
+        wf = tmp_path / ".github" / "workflows"
+        wf.mkdir(parents=True)
+        (wf / "arch.yml").write_text(workflow, encoding="utf-8")
+        if ci_files is None:
+            ci_files = "[.github/workflows]"
+    if ci_files is not None:
+        (cfg / "doctor.yml").write_text(f"ci_files: {ci_files}\n", encoding="utf-8")
+    return tmp_path
+
+
+def _pin(tag: str) -> str:
+    return f"jobs:\n  a:\n    steps:\n      - uses: o/r/.github/actions/check-diff@{tag}\n"
+
+
+def test_clean_host_prints_nothing_and_exits_0(tmp_path, capsys):
+    assert main(["--repo", str(_host(tmp_path, workflow=_pin(f"v{version('acf')}")))]) == 0
+    assert capsys.readouterr().out == ""
+
+
+def test_stale_pin_warns(tmp_path, capsys):
+    assert main(["--repo", str(_host(tmp_path, workflow=_pin("v0.0.1")))]) == 0
+    out = capsys.readouterr().out
+    assert out.startswith("WARN .github/workflows/arch.yml: check-diff action pinned to v0.0.1")
+
+
+def test_a_declared_ci_file_may_be_a_file(tmp_path, capsys):
+    host = _host(tmp_path, ci_files="[ci.yml]")
+    (host / "ci.yml").write_text(_pin("v0.0.1"), encoding="utf-8")
+    assert main(["--repo", str(host)]) == 0
+    assert "WARN ci.yml: check-diff action pinned to v0.0.1" in capsys.readouterr().out
+
+
+def test_a_missing_declared_ci_file_is_an_error(tmp_path, capsys):
+    host = _host(tmp_path, ci_files="[absent.yml]")
+    assert main(["--repo", str(host)]) == 1
+    assert "ERROR declared CI file 'absent.yml' not found" in capsys.readouterr().out
+
+
+def test_undeclared_ci_files_skip_the_pin_check(tmp_path, capsys):
+    host = _host(tmp_path)
+    wf = host / ".github" / "workflows"
+    wf.mkdir(parents=True)
+    (wf / "arch.yml").write_text(_pin("v0.0.1"), encoding="utf-8")
+    assert main(["--repo", str(host)]) == 0
+    assert capsys.readouterr().out == ""
+
+
+def test_lint_wrapping_detector_without_an_edit_time_site_warns(tmp_path, capsys):
+    host = _host(tmp_path, detector="import subprocess\ndef check(x):\n    subprocess.run(['ruff'])\n")
+    assert main(["--repo", str(host)]) == 0
+    out = capsys.readouterr().out
+    assert "WARN h.lint: detector det/rules.py may duplicate lint" in out
+
+
+def test_lint_names_come_from_the_declared_packs(tmp_path, capsys):
+    # eslint is the ts-js pack's tool, and this host declares only the python pack.
+    host = _host(tmp_path, detector="# eslint\ndef check(x): return []\n")
+    main(["--repo", str(host)])
+    assert "may duplicate lint" not in capsys.readouterr().out
+
+
+def test_no_review_declaration_skips_the_lint_check(tmp_path, capsys):
+    host = _host(tmp_path, packs=None, detector="# ruff\ndef check(x): return []\n")
+    assert main(["--repo", str(host)]) == 0
+    assert capsys.readouterr().out == ""
+
+
+def test_lint_wrapping_detector_with_a_hook_site_is_quiet(tmp_path, capsys):
+    host = _host(tmp_path, sites="[ci, hook]", detector="# ruff\ndef check(x): return []\n")
+    main(["--repo", str(host)])
+    assert "may duplicate lint" not in capsys.readouterr().out
+
+
+def test_the_shipped_packs_declare_their_lint_tools():
+    packs = load_packs(["python", "ts-js"])
+    assert packs["python"].lint_tools == ["ruff", "flake8", "pylint"]
+    assert packs["ts-js"].lint_tools == ["eslint"]
+
+
+@pytest.mark.parametrize("profile", ["python-service", "react-app"])
+def test_a_host_set_up_from_each_profile_exits_0(tmp_path, capsys, profile):
+    cfg = tmp_path / "config" / "architecture"
+    cfg.mkdir(parents=True)
+    shutil.copy(PROFILES / profile / "mandates.yml", cfg / "mandates.yml")
+    assert main(["--repo", str(tmp_path)]) == 0
+    assert capsys.readouterr().out == ""
+
+
+LLM_ROW = """- id: soft.x
+  title: soft x
+  severity: WARN
+  detection: llm
+  detector: llm_fail_loud
+  languages: python
+  call_sites: [ci, audit]
+  exemption_tokens: []
+  status: partial
+  arch_anchor: "## X"
+"""
+
+
+def _with_llm_row(host: Path) -> Path:
+    mandates = host / "config" / "architecture" / "mandates.yml"
+    mandates.write_text(mandates.read_text(encoding="utf-8") + LLM_ROW, encoding="utf-8")
+    return host
+
+
+def test_llm_row_at_a_diff_site_with_no_ci_running_acf_check_llm_is_an_error(tmp_path, capsys):
+    host = _with_llm_row(_host(tmp_path, workflow=_pin(f"v{version('acf')}")))
+    assert main(["--repo", str(host)]) == 1
+    assert capsys.readouterr().out == (
+        "ERROR soft.x: llm row at ci is not run by acf-check-diff; run acf-check-llm on the same diff"
+        " (no declared CI file names acf-check-llm)\n"
+    )
+
+
+def test_llm_row_is_quiet_when_a_ci_file_runs_acf_check_llm(tmp_path, capsys):
+    workflow = _pin(f"v{version('acf')}") + "      - run: git diff origin/main | acf-check-llm\n"
+    host = _with_llm_row(_host(tmp_path, workflow=workflow))
+    assert main(["--repo", str(host)]) == 0
+    assert capsys.readouterr().out == ""
+
+
+def test_llm_row_check_is_skipped_without_declared_ci_files(tmp_path, capsys):
+    assert main(["--repo", str(_with_llm_row(_host(tmp_path)))]) == 0
+    assert capsys.readouterr().out == ""

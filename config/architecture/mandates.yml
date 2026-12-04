@@ -67,7 +67,7 @@
   detection: ast
   detector: no_shims_hasattr
   languages: python
-  call_sites: [ci, precommit]
+  call_sites: [ci, precommit, hook]
   exemption_tokens: [no-shims.hasattr-ok]
   status: enforced
   arch_anchor: "## No shims"
@@ -135,7 +135,7 @@
   detection: llm
   detector: llm_fail_loud
   languages: python
-  call_sites: [ci, audit]
+  call_sites: [audit]
   exemption_tokens: [soft.fail-loud-ok]
   status: partial
   arch_anchor: "## Soft fail-loud smells"

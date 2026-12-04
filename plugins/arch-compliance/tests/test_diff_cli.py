@@ -496,3 +496,43 @@ def test_host_guard_only_row_at_precommit_passes_selection_and_reports(
     )
     assert code == 1
     assert _json_ids(capsys) == [("host.doc-guard", "notes.md")]
+
+
+# ---------------------------------------------------------------- llm-row notice (spec D5)
+
+_LLM_ROW = """- id: soft.fail-loud
+  title: Soft fail-loud smells
+  severity: WARN
+  detection: llm
+  detector: llm_fail_loud
+  languages: python
+  call_sites: [ci, audit]
+  exemption_tokens: []
+  status: partial
+  arch_anchor: "# Fail loud"
+"""
+
+_NOTICE = "soft.fail-loud: llm row at ci is not run by acf-check-diff; run acf-check-llm on the same diff"
+
+
+def test_llm_row_at_the_site_prints_a_notice_and_keeps_the_exit_code(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo = _init_repo(tmp_path)
+    _write_mandates(repo, _BARE_EXCEPT_ROW.format(severity="BLOCK", status="enforced") + _LLM_ROW)
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-m", "rows")
+    assert main(["--mode", "staged", "--repo", str(repo), "--call-site", "ci"]) == 0
+    assert _NOTICE in capsys.readouterr().err
+    assert main(["--mode", "staged", "--repo", str(repo), "--call-site", "precommit"]) == 1  # no row there
+    assert _NOTICE not in capsys.readouterr().err
+
+
+def test_llm_only_registry_prints_the_notice_then_refuses(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo = _init_repo(tmp_path)
+    _write_mandates(repo, _LLM_ROW)
+    assert main(["--mode", "staged", "--repo", str(repo), "--call-site", "ci"]) == 1
+    err = capsys.readouterr().err
+    assert err.index(_NOTICE) < err.index("selects no active")

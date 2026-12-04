@@ -296,3 +296,56 @@ def test_json_native_params_load(tmp_path):
 def test_anchor_line_first_match():
     assert anchor_line("x\n## A\n## A\n", "## A") == 1
     assert anchor_line("x\n", "## A") is None
+
+
+_LLM_ROW = """- id: soft.x
+  title: soft x
+  severity: WARN
+  detection: llm
+  detector: llm_fail_loud
+  languages: python
+  call_sites: [ci, audit]
+  exemption_tokens: []
+  status: {status}
+  arch_anchor: "# Fail loud"
+"""
+
+
+@pytest.mark.parametrize("status,expected", [("partial", 1), ("unenforced", 0)])
+def test_unrun_llm_rows_selects_active_llm_rows_at_the_sites(tmp_path, status, expected):
+    from acf.registry import DIFF_CALL_SITES, unrun_llm_notice, unrun_llm_rows
+
+    path = tmp_path / "mandates.yml"
+    path.write_text(_LLM_ROW.format(status=status), encoding="utf-8")
+    pairs = unrun_llm_rows(load_mandates(path), DIFF_CALL_SITES)
+    assert [(m.id, s) for m, s in pairs] == [("soft.x", "ci")][:expected]
+    if pairs:
+        assert unrun_llm_notice(*pairs[0]) == (
+            "soft.x: llm row at ci is not run by acf-check-diff; run acf-check-llm on the same diff"
+        )
+
+
+def test_only_unrun_llm_rows_selects_active_llm_rows():
+    """The single owner of the llm-row selection (spec D5): no other caller of
+    ``registry.active(..., detection="llm")`` in the package."""
+    import ast
+
+    root = Path(__file__).resolve().parents[1] / "python"
+    callers = []
+    for path in sorted(root.rglob("*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for fn in ast.walk(tree):
+            if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            for node in ast.walk(fn):
+                if (
+                    isinstance(node, ast.Call)
+                    and isinstance(node.func, ast.Attribute)
+                    and node.func.attr == "active"
+                    and any(
+                        k.arg == "detection" and isinstance(k.value, ast.Constant) and k.value.value == "llm"
+                        for k in node.keywords
+                    )
+                ):
+                    callers.append(fn.name)
+    assert callers == ["unrun_llm_rows"]
