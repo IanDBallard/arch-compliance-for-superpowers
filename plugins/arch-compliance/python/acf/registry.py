@@ -157,6 +157,21 @@ class MandateRegistry(BaseModel):
         return [m for m in self.active(call_sites, detection=detection) if m.is_host_row]
 
 
+
+def unrun_llm_rows(registry: MandateRegistry, sites: frozenset[str]) -> list[tuple[Mandate, str]]:
+    """Each active llm row at each of ``sites``, as ``(row, site)``, sites in sorted order.
+
+    acf-check-diff runs only ast and guard rows, so an llm row declared at a diff site
+    runs there only if the host also runs acf-check-llm. The one owner of this
+    selection; acf-check-diff's notice and acf-doctor's check both read it.
+    """
+    return [(m, s) for s in sorted(sites) for m in registry.active(frozenset({s}), detection="llm")]
+
+
+def unrun_llm_notice(row: Mandate, site: str) -> str:
+    return f"{row.id}: llm row at {site} is not run by acf-check-diff; run acf-check-llm on the same diff"
+
+
 def load_mandates(
     path: Path,
     *,

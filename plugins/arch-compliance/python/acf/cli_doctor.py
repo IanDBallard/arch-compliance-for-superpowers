@@ -20,7 +20,14 @@ from acf.approval import located_detector_files
 from acf.detectors import load_gate_registry
 from acf.exceptions import AcfInputError, UnknownDetectorError
 from acf.loader import load_model_file
-from acf.registry import HOOK_CALL_SITES, MandateRegistry, parse_host_detector_ref
+from acf.registry import (
+    DIFF_CALL_SITES,
+    HOOK_CALL_SITES,
+    MandateRegistry,
+    parse_host_detector_ref,
+    unrun_llm_notice,
+    unrun_llm_rows,
+)
 from acf.repo import DOCTOR_REL, MANDATES_REL, REVIEW_REL, RepoTree, resolve_repo
 from acf.review.host import load_review_config
 from acf.review.packs import load_packs
@@ -77,6 +84,16 @@ def _pin_findings(ci: list[tuple[str, str]]) -> list[str]:
     ]
 
 
+
+def _llm_findings(registry: MandateRegistry, ci: list[tuple[str, str]]) -> list[str]:
+    """An llm row at a diff site is dead unless some declared CI file runs acf-check-llm."""
+    if any("acf-check-llm" in text for _, text in ci):
+        return []
+    return [
+        f"ERROR {unrun_llm_notice(row, site)} (no declared CI file names acf-check-llm)"
+        for row, site in unrun_llm_rows(registry, DIFF_CALL_SITES)
+    ]
+
 def _lint_findings(repo: Path, registry: MandateRegistry, tools: list[str]) -> list[str]:
     if not tools:
         return []
@@ -102,7 +119,7 @@ def run_checks(repo: Path) -> list[str]:
     findings: list[str] = []
     ci = _ci_texts(repo, findings)
     if ci is not None:
-        findings += _pin_findings(ci)
+        findings += _pin_findings(ci) + _llm_findings(registry, ci)
     findings += _lint_findings(repo, registry, _lint_tools(repo))
     return findings
 

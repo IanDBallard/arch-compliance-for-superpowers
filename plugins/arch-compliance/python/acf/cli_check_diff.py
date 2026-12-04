@@ -30,7 +30,7 @@ from acf.enforcement import apply_registry, make_line_lookup
 from acf.exceptions import AcfInputError, DetectorPackError, GitError, UnknownDetectorError
 from acf.finding import Finding, Severity
 from acf.repo import MANDATES_REL, RATCHET_BASELINE_REL, RepoTree, resolve_repo
-from acf.registry import DIFF_CALL_SITES, MandateRegistry
+from acf.registry import DIFF_CALL_SITES, MandateRegistry, unrun_llm_notice, unrun_llm_rows
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -91,6 +91,8 @@ def main(argv: list[str] | None = None) -> int:
     sites = frozenset({args.call_site})
     try:
         registry = load_gate_registry(repo, mandates_path)
+        for row, site in unrun_llm_rows(registry, sites):
+            print(unrun_llm_notice(row, site), file=sys.stderr)
         if not (
             registry.active(sites, detection="ast") or registry.active(sites, detection="guard")
         ):

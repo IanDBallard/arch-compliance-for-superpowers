@@ -142,3 +142,43 @@ def test_a_host_set_up_from_each_profile_exits_0(tmp_path, capsys, profile):
     shutil.copy(PROFILES / profile / "mandates.yml", cfg / "mandates.yml")
     assert main(["--repo", str(tmp_path)]) == 0
     assert capsys.readouterr().out == ""
+
+
+LLM_ROW = """- id: soft.x
+  title: soft x
+  severity: WARN
+  detection: llm
+  detector: llm_fail_loud
+  languages: python
+  call_sites: [ci, audit]
+  exemption_tokens: []
+  status: partial
+  arch_anchor: "## X"
+"""
+
+
+def _with_llm_row(host: Path) -> Path:
+    mandates = host / "config" / "architecture" / "mandates.yml"
+    mandates.write_text(mandates.read_text(encoding="utf-8") + LLM_ROW, encoding="utf-8")
+    return host
+
+
+def test_llm_row_at_a_diff_site_with_no_ci_running_acf_check_llm_is_an_error(tmp_path, capsys):
+    host = _with_llm_row(_host(tmp_path, workflow=_pin(f"v{version('acf')}")))
+    assert main(["--repo", str(host)]) == 1
+    assert capsys.readouterr().out == (
+        "ERROR soft.x: llm row at ci is not run by acf-check-diff; run acf-check-llm on the same diff"
+        " (no declared CI file names acf-check-llm)\n"
+    )
+
+
+def test_llm_row_is_quiet_when_a_ci_file_runs_acf_check_llm(tmp_path, capsys):
+    workflow = _pin(f"v{version('acf')}") + "      - run: git diff origin/main | acf-check-llm\n"
+    host = _with_llm_row(_host(tmp_path, workflow=workflow))
+    assert main(["--repo", str(host)]) == 0
+    assert capsys.readouterr().out == ""
+
+
+def test_llm_row_check_is_skipped_without_declared_ci_files(tmp_path, capsys):
+    assert main(["--repo", str(_with_llm_row(_host(tmp_path)))]) == 0
+    assert capsys.readouterr().out == ""
