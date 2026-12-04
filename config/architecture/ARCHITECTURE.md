@@ -268,9 +268,9 @@ known origin-host (`HistoricMansions`) vocabulary; the other three skills in
 ## Frozen ledger format
 
 A `LedgerRow` or `LedgerAmendment` field changes only through a spec and a gate run; the
-ledger is append-only and nothing moves. A verification pass writes no ledger record; the
-spec's header line is its record. Source:
-`plugins/arch-compliance/skills/adversarial-design-review/SKILL.md:410-420`. Row:
+ledger is append-only and nothing moves. A verification pass or owner decision writes a
+decision file and a `GateDecision` row; `LedgerRow` and `LedgerAmendment` do not change.
+Source: `plugins/arch-compliance/skills/adversarial-design-review/SKILL.md:447-469`. Row:
 `plugin.frozen-ledger-format`.
 
 ## Live consumers

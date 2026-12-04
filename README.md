@@ -118,7 +118,7 @@ already has, so an existing ledger stays readable.
 
 **The gate's skills live here too** (`skills/adversarial-design-review/`,
 `skills/responding-to-adversarial-review/`). A host enables them by writing
-`config/architecture/adr.yml` (`runs_dir`, `ledger_path`) and keeping its doctrine
+`config/architecture/adr.yml` (`runs_dir`, `ledger_path`, `max_full_runs`) and keeping its doctrine
 at `config/architecture/ARCHITECTURE.md`, which may point to other documents; a
 pointer still carries every heading its mandates' `arch_anchor` values name.
 
