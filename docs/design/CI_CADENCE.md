@@ -1,6 +1,6 @@
 # CI cadence is a harness standard: tiers in the plugin, jobs in the host
 
-**Status:** Draft v1, 2026-12-04. Written for the owner's review. Not yet through the gate.
+**Status:** Draft v2, 2026-12-05 (adds `push_reruns` and the `acf-setup` step 8 reversal). Written for the owner's review. Not yet through the gate.
 **Adversarial review:** not run.
 **Date:** 2026-12-04
 **Spec kinds:** `feature`
@@ -84,6 +84,8 @@ ci_cadence:
     .github/workflows/ci.yml:
       tier: pr
       post_merge_jobs: [deploy, deploy-lint]
+  push_reruns:                     # pr workflows that keep a push run, with the reason
+    .github/workflows/arch-guards.yml: "branches need not be up to date before merge"
 ```
 
 `local_gates` is prose for people and agents: the commands that are the host's full gate when it
@@ -92,6 +94,14 @@ runs off GitHub. The doctor does not run them; it prints them under
 other workflows `need` (a deploy gated on a test job) is checked like any other: if it is
 `on_demand` and the deploy runs on `push`, the doctor warns that the deploy waits on a job that
 does not run on that event.
+
+`push_reruns` is the one way to keep a `push` run on the default branch for a `pr` workflow.
+A `pull_request` run checks the PR's merge ref, so a whole-tree guard has already seen the merged
+result; the push run catches only two PRs that each pass but break each other after both merge,
+and without it the next PR's run catches that one PR later. A host that does not require branches
+to be up to date before merging, or that tags releases off the push run, may want the immediate
+check and names the workflow here with its reason. The doctor then downgrades the trigger ERROR
+to an INFO line that prints the reason.
 
 Each key is a workflow file under `ci_files`. A `mixed` entry names the jobs that belong to
 `post_merge`; those jobs must carry an `if:` that tests for a `push` event or the default
@@ -120,7 +130,18 @@ parses the `on:` key as `True`, and the check reads both spellings.
 `acf-setup` offers the declaration when it writes `doctor.yml`, proposing a tier for each
 workflow it finds from that workflow's current triggers, and asks the owner to confirm. The
 plugin's own `.github/workflows/ci.yml` (`push` and `pull_request` on `main`, no
-`concurrency`) declares itself and is fixed to pass its own check. `README.md` gains a short
+`concurrency`) declares itself as `pr` and keeps its push run under `push_reruns`, because
+`## Release discipline` tags a merge commit only after "`main`'s CI run for that commit has
+passed" (`config/architecture/ARCHITECTURE.md:337`); it gains a `concurrency` group and a
+docs filter.
+
+`acf-setup` step 8 changes direction. Today it says to add `push: branches: [<default-branch>]`
+when the registry has an active `fail_loud_ratchet` row or a host guard row at `ci`
+(`plugins/arch-compliance/skills/acf-setup/SKILL.md:265`), on the ground that those rows run on
+an empty diff. Under this spec the snippet is PR-only for every row kind, because the PR run on
+the merge ref already ran those rows over the merged tree; the old guidance becomes the
+`push_reruns` option with its cost stated. `hm:.github/workflows/arch-guards.yml` carries `push`
+today precisely because it followed step 8 (HM has host guard rows at `ci`). `README.md` gains a short
 "CI cadence" section that states the four tiers and the squash-merge rule.
 
 `## Declared, never defaulted` gains `ci_cadence`: absent means not checked. `pr_timeout_minutes`
@@ -154,7 +175,9 @@ nothing is required. A host that wants the check adds `ci_cadence` to `doctor.ym
   is silent.
 - `on:` read as `True` and as `"on"` both work.
 - No `ci_cadence`: the skip line, and every 0.4.0 doctor test still passes.
-- The plugin's own `ci.yml` passes its declared cadence.
+- The plugin's own `ci.yml` passes its declared cadence, its push run reported as a declared
+  `push_reruns` entry, not an ERROR.
+- A `pr` workflow with `push` listed under `push_reruns` prints INFO with the reason, not ERROR.
 
 ## 6. Open questions for the owner
 
