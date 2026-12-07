@@ -1,7 +1,9 @@
 #!/usr/bin/env node
-import { Project } from "ts-morph";
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { parse as parseSvelte } from "svelte/compiler";
+import { Project } from "ts-morph";
 import { findEmptyCatches } from "./rules/emptyCatch.js";
 import { findExplicitAny } from "./rules/explicitAny.js";
 import type { Finding } from "./rules/emptyCatch.js";
@@ -44,6 +46,43 @@ function inScope(line: number, lines: Set<number> | null): boolean {
   return lines.has(line);
 }
 
+function countNewlines(text: string): number {
+  let count = 0;
+  for (let i = 0; i < text.length; i++) {
+    if (text.charCodeAt(i) === 10) count++;
+  }
+  return count;
+}
+
+function scanSvelteSource(
+  project: Project,
+  source: string,
+  posix: string,
+): Finding[] {
+  const ast = parseSvelte(source, { modern: true });
+  const scripts = [ast.module, ast.instance].filter(
+    (node): node is NonNullable<typeof node> => node != null,
+  );
+  if (scripts.length === 0) return [];
+
+  const findings: Finding[] = [];
+  scripts.forEach((script, idx) => {
+    const content = script.content as unknown as { start: number; end: number };
+    const leadingNewlines = countNewlines(source.slice(0, content.start));
+    const padded = "\n".repeat(leadingNewlines) + source.slice(content.start, content.end);
+    const sourceFile = project.createSourceFile(
+      `__svelte_script_${idx}.ts`,
+      padded,
+      { overwrite: true },
+    );
+    findings.push(
+      ...findEmptyCatches(sourceFile, posix),
+      ...findExplicitAny(sourceFile, posix),
+    );
+  });
+  return findings;
+}
+
 function scanFile(file: string, lines: Set<number> | null): Finding[] {
   const abs = path.resolve(file);
   const posix = toPosix(file);
@@ -59,13 +98,21 @@ function scanFile(file: string, lines: Set<number> | null): Finding[] {
     skipAddingFilesFromTsConfig: true,
   });
 
-  const sourceFile = project.addSourceFileAtPath(abs);
-  const findings: Finding[] = [
-    ...findEmptyCatches(sourceFile, posix),
-    ...findExplicitAny(sourceFile, posix),
-  ].filter((f) => inScope(f.line, lines));
+  let raw: Finding[];
+  if (abs.toLowerCase().endsWith(".svelte")) {
+    const source = fs.readFileSync(abs, "utf8");
+    raw = scanSvelteSource(project, source, posix);
+  } else {
+    const sourceFile = project.addSourceFileAtPath(abs);
+    raw = [
+      ...findEmptyCatches(sourceFile, posix),
+      ...findExplicitAny(sourceFile, posix),
+    ];
+  }
 
-  return findings.map((f) => ({ ...f, path: toPosix(f.path) }));
+  return raw
+    .filter((f) => inScope(f.line, lines))
+    .map((f) => ({ ...f, path: toPosix(f.path) }));
 }
 
 function selfTest(): void {
@@ -108,11 +155,41 @@ function selfTest(): void {
     failures.push(`--lines filter: expected 0 findings, got ${JSON.stringify(scoped)}`);
   }
 
+  const badSvelte = scanFile(path.join(fixtures, "bad.svelte"), null);
+  expectFinding(badSvelte, "explicit_any", 2, "WARN");
+  expectFinding(badSvelte, "explicit_any", 7, "WARN");
+  expectFinding(badSvelte, "empty_catch", 10, "BLOCK");
+  if (badSvelte.length !== 3) {
+    failures.push(
+      `bad.svelte: expected exactly 3 findings (ignoring <svelte:head>), got ${JSON.stringify(badSvelte)}`,
+    );
+  }
+
+  const scopedSvelte = scanFile(path.join(fixtures, "bad.svelte"), new Set([10]));
+  if (scopedSvelte.length !== 1 || scopedSvelte[0].detector !== "empty_catch") {
+    failures.push(
+      `bad.svelte --lines filter: expected 1 empty_catch, got ${JSON.stringify(scopedSvelte)}`,
+    );
+  }
+
+  const goodSvelte = scanFile(path.join(fixtures, "good.svelte"), null);
+  if (goodSvelte.length !== 0) {
+    failures.push(`good.svelte: expected 0 findings, got ${JSON.stringify(goodSvelte)}`);
+  }
+
+  const markupOnlyProject = new Project({ skipAddingFilesFromTsConfig: true });
+  const markupOnly = scanSvelteSource(markupOnlyProject, "<h1>Hello</h1>\n", "markup.svelte");
+  if (markupOnly.length !== 0) {
+    failures.push(`markup-only .svelte: expected 0 findings, got ${JSON.stringify(markupOnly)}`);
+  }
+
   if (failures.length > 0) {
     for (const f of failures) console.error(`self-test FAIL: ${f}`);
     process.exit(1);
   }
-  console.log("self-test OK: bad.tsx (3 findings), good.tsx (clean), line filter");
+  console.log(
+    "self-test OK: bad.tsx (3), good.tsx (0), bad.svelte (3), good.svelte (0), markup-only, line filter",
+  );
 }
 
 function main(): void {
