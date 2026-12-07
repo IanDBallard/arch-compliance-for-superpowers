@@ -22,6 +22,7 @@ TIER1_SUFFIX_LANGUAGES: dict[str, str] = {
     ".py": "python",
     ".ts": "typescript",
     ".tsx": "typescript",
+    ".svelte": "typescript",
 }
 _LANGUAGE_SETS: dict[str, frozenset[str]] = {
     "python": frozenset({"python"}),

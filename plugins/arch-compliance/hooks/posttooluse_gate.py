@@ -43,12 +43,10 @@ if str(_PYTHON_ROOT) not in sys.path:
 
 from acf.repo import ENABLED_REL, MANDATES_REL, RepoTree, resolve_repo
 
-# NOTE: third-party acf imports (pydantic, yaml) are deferred into main() so
+# NOTE: third-party acf imports (pydantic, yaml) are deferred into _gate/_scan_paths so
 # this hook stays a true no-op (exit 0, no third-party imports) in repos
 # without .acf/enabled — the hook fires on every Write/Edit in every repo
 # once the plugin is installed. acf.repo is stdlib-only and is safe here.
-
-_CODE_SUFFIXES = {".py", ".ts", ".tsx"}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -294,7 +292,7 @@ def _scan_paths(
     from acf.detectors.host import scan_host_ast_file, scan_host_guards
     from acf.detectors.python_pack import scan_python_file
     from acf.detectors.typescript_bridge import scan_typescript_file
-    from acf.registry import HOOK_CALL_SITES
+    from acf.registry import HOOK_CALL_SITES, TIER1_SUFFIX_LANGUAGES
 
     tree = RepoTree(repo)
     findings: list[Finding] = []
@@ -309,12 +307,13 @@ def _scan_paths(
         rel = tree.key(abs_path)
         rel_paths.append(rel)
 
-        if suffix not in _CODE_SUFFIXES:
+        lang = TIER1_SUFFIX_LANGUAGES.get(suffix)
+        if lang is None:
             continue
 
         text = abs_path.read_text(encoding="utf-8")
         file_lines[rel] = text.splitlines()
-        if suffix == ".py":
+        if lang == "python":
             findings.extend(scan_python_file(text, rel, added_lines=None))
             for mandate in facade_specs:
                 params = mandate.params or {}
