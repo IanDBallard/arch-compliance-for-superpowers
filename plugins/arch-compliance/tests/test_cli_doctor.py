@@ -191,3 +191,60 @@ def test_doctor_yml_without_ci_files_skips_ci_checks(tmp_path, capsys):
     )
     assert main(["--repo", str(host)]) == 0
     assert capsys.readouterr().out == ""
+
+
+def test_coverage_json_outputs_structured_report_and_exits_0_on_warns(tmp_path, capsys):
+    import json
+
+    host = _host(tmp_path, workflow=_pin(f"v{version('acf')}"))
+    (host / "config" / "architecture" / "ARCHITECTURE.md").write_text(
+        "# Doctrine\n\n## X\n\n## Unbacked\n", encoding="utf-8"
+    )
+    assert main(["--repo", str(host), "--coverage", "--format", "json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert set(payload) == {
+        "wiring_findings",
+        "coverage_findings",
+        "redundancy_findings",
+        "summary",
+    }
+    assert payload["wiring_findings"] == []
+    assert any("Unbacked" in f for f in payload["coverage_findings"])
+    assert payload["summary"]["doctrine_present"] is True
+    assert payload["summary"]["mandates_by_status"]["enforced"] == 1
+
+
+def test_coverage_json_exits_1_when_wiring_error_present(tmp_path, capsys):
+    import json
+
+    host = _with_llm_row(_host(tmp_path, workflow=_pin(f"v{version('acf')}")))
+    assert main(["--repo", str(host), "--coverage", "--format", "json"]) == 1
+    payload = json.loads(capsys.readouterr().out)
+    assert any(f.startswith("ERROR") for f in payload["wiring_findings"])
+
+
+def test_coverage_markdown_default_format(tmp_path, capsys):
+    host = _host(tmp_path, workflow=_pin(f"v{version('acf')}"))
+    assert main(["--repo", str(host), "--coverage"]) == 0
+    out = capsys.readouterr().out
+    assert "## Coverage Summary" in out
+    assert "## Findings" in out
+
+
+def test_format_without_coverage_exits_2(tmp_path):
+    host = _host(tmp_path)
+    with pytest.raises(SystemExit) as exc:
+        main(["--repo", str(host), "--format", "json"])
+    assert exc.value.code == 2
+
+
+def test_self_host_doctor_and_coverage_exit_0(capsys):
+    import json
+
+    repo_root = Path(__file__).resolve().parents[3]
+    assert main(["--repo", str(repo_root)]) == 0
+    capsys.readouterr()
+    assert main(["--repo", str(repo_root), "--coverage", "--format", "json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["summary"]["doctrine_present"] is True
+    assert payload["summary"]["source_files_by_language"]["python"] > 0
