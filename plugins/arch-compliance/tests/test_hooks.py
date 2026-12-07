@@ -714,3 +714,28 @@ def test_posttooluse_reports_key_git_error(
     assert code == 2
     assert "acf: cannot compute the approval key" in err
     assert "Traceback" not in err
+
+
+def test_gate_blocks_on_svelte_empty_catch(tmp_path: Path) -> None:
+    host = _seed_host(tmp_path, enabled=True, mandates=True)
+    (host / "config" / "architecture" / "mandates.yml").write_text(
+        "- id: fail-loud.empty-catch\n"
+        "  title: Empty catch\n"
+        "  severity: BLOCK\n"
+        "  detection: ast\n"
+        "  detector: empty_catch\n"
+        "  languages: typescript\n"
+        "  call_sites: [ci, precommit, hook]\n"
+        "  exemption_tokens: [fail-loud.empty-catch-ok]\n"
+        "  status: enforced\n"
+        "  arch_anchor: '## Fail loud'\n",
+        encoding="utf-8",
+    )
+    svelte = host / "View.svelte"
+    svelte.write_text(
+        '<script lang="ts">\n  try { work(); } catch (e) {}\n</script>\n<p>hi</p>\n',
+        encoding="utf-8",
+    )
+    res = _run(GATE, "--repo", str(host), "--format", "hook", str(svelte), cwd=host)
+    assert res.returncode == 2
+    assert "fail-loud.empty-catch" in res.stderr

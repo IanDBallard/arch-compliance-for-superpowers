@@ -29,6 +29,7 @@ DEFAULT_GEMINI_MODEL: str = "gemini-2.0-flash"
 LLM_PROMPT_IDS: frozenset[str] = frozenset(
     {
         "llm_react_boundaries",
+        "llm_svelte_boundaries",
         "llm_fail_loud",
         "llm_no_shims",
         "llm_posix_paths",

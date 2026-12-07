@@ -150,6 +150,13 @@ The other hooks are a true no-op (exit 0, no third-party imports) until `.acf/en
 - **Cross-harness workspace pointer:** `/acf-setup` Step 6c writes `<host>/AGENTS.md` (with optional `@AGENTS.md` in `<host>/CLAUDE.md`) and Step 8 offers `## Local verification` in `<host>/config/architecture/ARCHITECTURE.md` for confirmed active call sites.
 - **Bounded skill bodies:** `adversarial-design-review` and `post-merge-housekeeping` extract reference tables into `reference.md` so every `SKILL.md` body stays under `24,000` CRLF bytes.
 
+### Upgrading to first-class Svelte 5 support (v0.6.0)
+
+- New `svelte-app` starter profile (`profiles/svelte-app/`) with Svelte 5 rune/view boundary mandates (`soft.svelte-boundaries` / `llm_svelte_boundaries`), `.svelte-kit/` build-artifact protection, companion soft-smell rows (`soft.fail-loud`, `soft.no-shims`), and opt-in audit rows (`soft.single-owner`, `soft.state-machines`). `/acf-setup` auto-detects Svelte/SvelteKit from `package.json` or `.svelte` files.
+- Tier-1 `.svelte` `<script>` scanning via `svelte/compiler` v5 in `detectors/typescript/src/scan.ts`, wired across `acf-check-diff`, `PostToolUse`, and `acf-doctor --coverage` through `TIER1_SUFFIX_LANGUAGES`. Run `npm ci --prefix plugins/arch-compliance/detectors/typescript` after upgrading.
+- `.svelte-kit/` is now included in `BUILTIN_EXCLUDES` for `/architecture-review` and `acf-doctor --coverage`.
+- Bump the check-diff action pin to `@v0.6.0`.
+
 ### Upgrading to coverage adequacy and gate redundancy diagnostics (v0.5.0)
 
 - `acf-doctor --repo . --coverage [--format markdown|json]` adds read-only deterministic coverage adequacy checks (doctrine↔registry heading/anchor sync, uncovered source language buckets, under-wired edit-time hooks) and mechanical redundancy checks (cross-tier overlap, duplicate active detectors, manual-vs-Tier-1 overlap, duplicate CI `check-diff` invocations, and CI linter + host-detector overlap). All new findings are `WARN` only; default `acf-doctor --repo .` output is unchanged.

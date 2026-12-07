@@ -161,13 +161,15 @@ def _rule_row(mandate: Mandate, model: type[RuleSettings]) -> ReviewRow:
     return ReviewRow(mandate=mandate, settings=settings, prompt=None, undeclared=undeclared)
 
 
-def check_auditors(registry: MandateRegistry, repo: Path) -> list[ReviewRow]:
-    """The reviewed rows: every active row with an ``auditor``, whatever its ``call_sites``."""
+def check_auditors(
+    registry: MandateRegistry, repo: Path, *, include_unenforced: bool = False
+) -> list[ReviewRow]:
+    """The reviewed rows: every active row (or all rows when ``include_unenforced``) with an ``auditor``."""
     tree = RepoTree(repo)
     rows: list[ReviewRow] = []
     for mandate in registry.mandates:
         auditor = mandate.auditor
-        if not mandate.is_active or auditor is None:
+        if (not include_unenforced and not mandate.is_active) or auditor is None:
             continue
         if auditor in RULES:
             rows.append(_rule_row(mandate, RULES[auditor]))

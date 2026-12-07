@@ -135,7 +135,9 @@ def test_the_shipped_packs_declare_their_lint_tools():
     assert packs["ts-js"].lint_tools == ["eslint"]
 
 
-@pytest.mark.parametrize("profile", ["python-service", "react-app"])
+@pytest.mark.parametrize(
+    "profile", sorted(p.name for p in PROFILES.iterdir() if p.is_dir())
+)
 def test_a_host_set_up_from_each_profile_exits_0(tmp_path, capsys, profile):
     cfg = tmp_path / "config" / "architecture"
     cfg.mkdir(parents=True)

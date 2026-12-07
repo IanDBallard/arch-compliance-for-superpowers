@@ -41,12 +41,13 @@ Do not copy profiles or write `.acf/enabled` until satisfied.
 ## Step 2 — Resolve roots
 
 - **Host root:** `${CLAUDE_PROJECT_DIR}` when set, else active workspace / `git rev-parse --show-toplevel` / `pwd`.
-- **Plugin root (`<plugin_root>`):** `${CLAUDE_PLUGIN_ROOT}` when set; else the `arch-compliance` directory containing `profiles/react-app/` and `profiles/python-service/` (`~/.gemini/config/plugins/arch-compliance`, `.agents/plugins/arch-compliance`, or `<acf-checkout>/plugins/arch-compliance`).
+- **Plugin root (`<plugin_root>`):** `${CLAUDE_PLUGIN_ROOT}` when set; else the `arch-compliance` directory containing `profiles/react-app/`, `profiles/svelte-app/`, and `profiles/python-service/` (`~/.gemini/config/plugins/arch-compliance`, `.agents/plugins/arch-compliance`, or `<acf-checkout>/plugins/arch-compliance`).
 
 Profile sources (relative to plugin root):
 
 | Language signal | Profile directory |
 |-----------------|-------------------|
+| Svelte / SvelteKit | `profiles/svelte-app/` |
 | TypeScript/React | `profiles/react-app/` |
 | Python | `profiles/python-service/` |
 
@@ -54,19 +55,13 @@ Each profile contains `mandates.yml` and `ARCHITECTURE.md`.
 
 ## Step 3 — Detect languages
 
-Scan the host repo (ignore `node_modules`, `.venv`, `dist`, `build`, `__pycache__`):
+Scan the host repo (ignore `node_modules`, `.venv`, `dist`, `build`, `.svelte-kit`, `__pycache__`):
 
-**TypeScript / React** — true if **either**:
-- `package.json` exists at host root (or a clear app package), **and** there is at least one `*.ts`, `*.tsx`, `*.jsx` source file; **or**
-- substantial `*.ts` / `*.tsx` / `*.jsx` tree without needing to over-parse (prefer presence of `package.json` + TS/JSX sources).
+- **Svelte / SvelteKit (`profiles/svelte-app/`):** `package.json` lists `svelte` or `@sveltejs/kit`, or non-trivial `*.svelte` files exist.
+- **TypeScript / React (`profiles/react-app/`):** `package.json` + `*.ts`/`*.tsx`/`*.jsx` (or substantial TS/JSX tree) without Svelte, or alongside Svelte in a monorepo.
+- **Python (`profiles/python-service/`):** `pyproject.toml` / `setup.py` / `requirements.txt`, or non-trivial `*.py` sources outside virtualenvs.
 
-**Python** — true if **either**:
-- `pyproject.toml` or `setup.py` / `requirements.txt` at a sensible root; **or**
-- non-trivial `*.py` sources outside virtualenvs.
-
-Both may be true (polyglot host). Neither → ask the user which profile(s) to install; do not invent a third profile.
-
-Announce detection result before copying, e.g. `Detected: typescript` / `python` / `both`.
+Multiple signals may be true (polyglot host). None → ask the user which shipped profile(s) to install. Announce the detected set before copying.
 
 ## Step 4 — Install runtime dependencies
 
@@ -82,7 +77,7 @@ The hooks and CLI need two things on the host machine:
    interpreter that `python` resolves to. On macOS/Linux where only `python3` exists, ensure
    `python` resolves to Python 3.11+ (venv, conda, pyenv, or `python-is-python3`).
 
-2. **TypeScript detector node_modules** (only when TypeScript was detected):
+2. **TypeScript detector node_modules** (when TypeScript, React, or Svelte was detected):
 
    ```bash
    npm ci --prefix "<acf-checkout>/plugins/arch-compliance/detectors/typescript"
@@ -107,31 +102,14 @@ Copy the matching profile’s `mandates.yml` and `ARCHITECTURE.md` into that dir
 
 If files already exist, **do not overwrite silently**. Ask: keep existing, replace from profile, or merge.
 
-### Both languages (preferred: one merged pair)
+### Multiple profiles (preferred: one merged pair)
 
 Prefer **one** `mandates.yml` and **one** `ARCHITECTURE.md`:
 
-1. **mandates.yml** — YAML list union of both profiles’ rows.
-   - Keep every mandate `id` unique. If the same `id` appears in both (should not for stock profiles), stop and ask; never silently drop a row.
-   - Preserve all schema fields per row.
-   - Order: TypeScript/React mandates first, then Python (or keep profile order within each group).
-2. **ARCHITECTURE.md** — merge prose under shared heading anchors.
-   - Stock anchors that must survive (each mandate `arch_anchor` must remain a whole line of the file, equal after stripping): `## Fail loud`, `## No shims`, plus language-specific sections (`## React boundaries`, `## Soft fail-loud smells`, etc.).
-   - If both profiles define the same `##` heading, merge body bullets under one heading; do not duplicate the heading.
-   - Keep a short intro noting the host is polyglot.
+1. **mandates.yml** — union of selected profiles’ rows (unique `id`s, preserving all fields, TS/React/Svelte first then Python). For shared stock IDs: keep identical `fail-loud.empty-catch` / `no-shims.explicit-any` once; union `ops.no-build-artifacts` `path_prefixes` (preserving `.svelte-kit/`); combine `soft.fail-loud` across `svelte-app` + `python-service` to `languages: both`. For any other duplicate `id`, stop and ask.
+2. **ARCHITECTURE.md** — merge body bullets under shared `##` anchors without duplicating headings; every mandate `arch_anchor` must remain a stripped whole line. Note the host is polyglot.
 
-**Conflict guidance:** If merge is ambiguous (customized host files, conflicting severity for related rules), present a short diff of choices and wait for confirmation. Never invent new mandate ids during setup.
-
-### Fallback (only if user refuses merge)
-
-Copy both profiles into clearly named siblings and tell the user ACF’s default path is still `config/architecture/mandates.yml` — they must pick one active registry or finish the merge themselves:
-
-```text
-config/architecture/mandates.yml          # must be the active registry
-config/architecture/ARCHITECTURE.md
-config/architecture/react-app.mandates.yml.bak
-config/architecture/python-service.mandates.yml.bak
-```
+If merge is ambiguous, show choices and confirm; never invent new mandate IDs. If the user refuses merge, copy sibling `*.mandates.yml.bak` files and remind them `config/architecture/mandates.yml` is the active registry.
 
 ## Step 6 — ARCHITECTURE.md path
 
@@ -155,7 +133,7 @@ value; do not invent them. If the file already exists, ask before replacing it.
 | `baseline_path` | repository-relative POSIX path of the drift baseline file (it need not exist yet; without it the review reports `no baseline`) |
 | `baseline_max_age_days` | integer above 0: warn when the baseline is older than this many days |
 | `baseline_max_commits` | integer above 0: warn when the baseline is more than this many commits behind `HEAD` |
-| `packs` | list of technology pack ids the repository uses, from the six shipped ids `python`, `ts-js`, `react`, `svelte`, `html-templates`, `sql`; their file globs form the default target tree |
+| `packs` | list of technology pack ids the repository uses, from the six shipped ids `python`, `ts-js`, `react`, `svelte`, `html-templates`, `sql`; their file globs form the default target tree (when Svelte was detected, suggest `[ts-js, svelte]` for user confirmation) |
 | `subsystems` | list of repository-relative POSIX directory prefixes used as drift buckets (longest prefix wins, an unmatched path is `other`); `[]` buckets by first path segment |
 | `exclude` | list of globs added to the review's built-in exclusions; `[]` adds none |
 

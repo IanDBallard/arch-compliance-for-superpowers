@@ -69,6 +69,7 @@ def test_expand_languages_and_tier1_suffix_map():
         ".py": "python",
         ".ts": "typescript",
         ".tsx": "typescript",
+        ".svelte": "typescript",
     }
 
 

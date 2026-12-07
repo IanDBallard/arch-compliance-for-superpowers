@@ -7,7 +7,7 @@ under `plugins/arch-compliance/hooks/`, the skill prose under
 `plugins/arch-compliance/detectors/typescript/`, the plugin's tests and fixtures under
 `plugins/arch-compliance/tests/`, the shipped check-diff action under `.github/actions/`,
 and the repository-level `AGENTS.md` (`CLAUDE.md`), `tests/`, `scripts/` and `config/`. The CI diff gate, local pre-push gate, and CLI `acf-check-diff` run across harnesses, while the PostToolUse hook runs in Claude Code; they run the registry's detectors on
-changed `.py`, `.ts` and `.tsx` files anywhere in the repository, host guards see every
+changed `.py`, `.ts`, `.tsx`, and `.svelte` files anywhere in the repository, host guards see every
 changed file inside the repository, and rows run where their `call_sites` say; host rows
 run only with an approval or, for the diff gate, `--trusted-checkout` (`**Trust
 boundary.**`); prose and configuration are held to this file by review. Where a
@@ -31,9 +31,10 @@ that only comment. Prefer explicit handling, rethrow, or reporting.
 Failures must not disappear. Bare `except:` and broad `except Exception:` handlers that
 swallow errors are forbidden unless explicitly exempted with a reason.
 
-The two detector fixtures that exist to contain these patterns
+The three detector fixtures that exist to contain these patterns
 (`plugins/arch-compliance/tests/fixtures/python/bad_except.py`,
-`plugins/arch-compliance/tests/fixtures/typescript/bad.tsx`) carry the row's exemption
+`plugins/arch-compliance/tests/fixtures/typescript/bad.tsx`,
+`plugins/arch-compliance/tests/fixtures/typescript/bad.svelte`) carry the row's exemption
 token with a reason on the flagged line; the detector tests call the scanners directly
 and still see the finding.
 
