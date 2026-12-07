@@ -57,21 +57,11 @@ Each profile contains `mandates.yml` and `ARCHITECTURE.md`.
 
 Scan the host repo (ignore `node_modules`, `.venv`, `dist`, `build`, `.svelte-kit`, `__pycache__`):
 
-**Svelte / SvelteKit** — true if **either**:
-- `package.json` lists `svelte` or `@sveltejs/kit` in `dependencies` or `devDependencies`; **or**
-- non-trivial `*.svelte` files exist outside excluded directories.
+- **Svelte / SvelteKit (`profiles/svelte-app/`):** `package.json` lists `svelte` or `@sveltejs/kit`, or non-trivial `*.svelte` files exist.
+- **TypeScript / React (`profiles/react-app/`):** `package.json` + `*.ts`/`*.tsx`/`*.jsx` (or substantial TS/JSX tree) without Svelte, or alongside Svelte in a monorepo.
+- **Python (`profiles/python-service/`):** `pyproject.toml` / `setup.py` / `requirements.txt`, or non-trivial `*.py` sources outside virtualenvs.
 
-**TypeScript / React** — true if TypeScript/JSX exists without Svelte (or alongside Svelte in a monorepo):
-- `package.json` exists at host root (or a clear app package), **and** there is at least one `*.ts`, `*.tsx`, `*.jsx` source file; **or**
-- substantial `*.ts` / `*.tsx` / `*.jsx` tree without needing to over-parse (prefer presence of `package.json` + TS/JSX sources).
-
-**Python** — true if **either**:
-- `pyproject.toml` or `setup.py` / `requirements.txt` at a sensible root; **or**
-- non-trivial `*.py` sources outside virtualenvs.
-
-Multiple signals may be true (polyglot host). None → ask the user which profile(s) to install; do not invent an unshipped profile.
-
-Announce detection result before copying, e.g. `Detected: svelte` / `typescript` / `python` / `both`.
+Multiple signals may be true (polyglot host). None → ask the user which shipped profile(s) to install. Announce the detected set before copying.
 
 ## Step 4 — Install runtime dependencies
 
@@ -112,35 +102,14 @@ Copy the matching profile’s `mandates.yml` and `ARCHITECTURE.md` into that dir
 
 If files already exist, **do not overwrite silently**. Ask: keep existing, replace from profile, or merge.
 
-### Both languages (preferred: one merged pair)
+### Multiple profiles (preferred: one merged pair)
 
 Prefer **one** `mandates.yml` and **one** `ARCHITECTURE.md`:
 
-1. **mandates.yml** — YAML list union of the selected profiles’ rows.
-   - Keep every mandate `id` unique. For known stock-profile overlaps, merge deterministically:
-     - Identical rows shared between `react-app` and `svelte-app` (`fail-loud.empty-catch`, `no-shims.explicit-any`) are kept once.
-     - `ops.no-build-artifacts` takes the ordered union of `params.path_prefixes` (preserving `.svelte-kit/` when `svelte-app` is selected).
-     - `soft.fail-loud` across `svelte-app` (`typescript`) and `python-service` (`python`) combines `languages` to `both`.
-     - For any other duplicate `id`, stop and ask; never silently drop a row.
-   - Preserve all schema fields per row.
-   - Order: TypeScript/React/Svelte mandates first, then Python (or keep profile order within each group).
-2. **ARCHITECTURE.md** — merge prose under shared heading anchors.
-   - Stock anchors that must survive (each mandate `arch_anchor` must remain a whole line of the file, equal after stripping): `## Fail loud`, `## No shims`, plus language-specific sections (`## React boundaries`, `## Soft fail-loud smells`, etc.).
-   - If both profiles define the same `##` heading, merge body bullets under one heading; do not duplicate the heading.
-   - Keep a short intro noting the host is polyglot.
+1. **mandates.yml** — union of selected profiles’ rows (unique `id`s, preserving all fields, TS/React/Svelte first then Python). For shared stock IDs: keep identical `fail-loud.empty-catch` / `no-shims.explicit-any` once; union `ops.no-build-artifacts` `path_prefixes` (preserving `.svelte-kit/`); combine `soft.fail-loud` across `svelte-app` + `python-service` to `languages: both`. For any other duplicate `id`, stop and ask.
+2. **ARCHITECTURE.md** — merge body bullets under shared `##` anchors without duplicating headings; every mandate `arch_anchor` must remain a stripped whole line. Note the host is polyglot.
 
-**Conflict guidance:** If merge is ambiguous (customized host files, conflicting severity for related rules), present a short diff of choices and wait for confirmation. Never invent new mandate ids during setup.
-
-### Fallback (only if user refuses merge)
-
-Copy both profiles into clearly named siblings and tell the user ACF’s default path is still `config/architecture/mandates.yml` — they must pick one active registry or finish the merge themselves:
-
-```text
-config/architecture/mandates.yml          # must be the active registry
-config/architecture/ARCHITECTURE.md
-config/architecture/react-app.mandates.yml.bak
-config/architecture/python-service.mandates.yml.bak
-```
+If merge is ambiguous, show choices and confirm; never invent new mandate IDs. If the user refuses merge, copy sibling `*.mandates.yml.bak` files and remind them `config/architecture/mandates.yml` is the active registry.
 
 ## Step 6 — ARCHITECTURE.md path
 
