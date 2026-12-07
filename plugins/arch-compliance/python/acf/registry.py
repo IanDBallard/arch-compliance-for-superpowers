@@ -18,7 +18,23 @@ CallSite = Literal["ci", "precommit", "hook", "posttooluse", "audit"]
 DIFF_CALL_SITES: frozenset[str] = frozenset({"ci", "precommit"})
 HOOK_CALL_SITES: frozenset[str] = frozenset({"hook", "posttooluse"})
 TIER1_CALL_SITES: frozenset[str] = DIFF_CALL_SITES | HOOK_CALL_SITES
+TIER1_SUFFIX_LANGUAGES: dict[str, str] = {
+    ".py": "python",
+    ".ts": "typescript",
+    ".tsx": "typescript",
+}
+_LANGUAGE_SETS: dict[str, frozenset[str]] = {
+    "python": frozenset({"python"}),
+    "typescript": frozenset({"typescript"}),
+    "both": frozenset({"python", "typescript"}),
+    "none": frozenset(),
+}
 _ACTIVE_HOST_AST_LANGUAGES = frozenset({"python", "typescript", "both"})
+
+
+def expand_languages(language: Language) -> frozenset[str]:
+    """Expand a mandate's ``languages`` value into concrete language names."""
+    return _LANGUAGE_SETS[language]
 
 
 @dataclass(frozen=True)

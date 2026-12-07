@@ -13,17 +13,10 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from acf.exceptions import AcfInputError
 from acf.loader import load_model_file
-from acf.registry import Mandate
+from acf.registry import Mandate, expand_languages
 from acf.review.rules import RULES
 
 PACKS_DIR = Path(__file__).parent / "packs"
-
-_ROW_LANGUAGES: dict[str, frozenset[str]] = {
-    "python": frozenset({"python"}),
-    "typescript": frozenset({"typescript"}),
-    "both": frozenset({"python", "typescript"}),
-    "none": frozenset(),
-}
 
 
 class Hint(BaseModel):
@@ -86,7 +79,7 @@ def load_packs(ids: Sequence[str]) -> dict[str, TechPack]:
 
 
 def packs_for_row(row: Mandate, packs: dict[str, TechPack]) -> list[TechPack]:
-    languages = _ROW_LANGUAGES[row.languages]
+    languages = expand_languages(row.languages)
     return [p for p in packs.values() if p.language == "none" or p.language in languages]
 
 

@@ -3,7 +3,7 @@ import pytest
 import yaml
 from acf.detectors import KNOWN_DETECTORS
 from acf.judge import LLM_PROMPT_IDS
-from acf.registry import anchor_line, load_mandates, missing_anchors
+from acf.registry import TIER1_SUFFIX_LANGUAGES, anchor_line, expand_languages, load_mandates, missing_anchors
 from acf.exceptions import AcfInputError, UnknownDetectorError
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -58,6 +58,18 @@ def test_missing_anchors_names_rows_whose_anchor_is_absent(tmp_path: Path):
     )
     doctrine = "# Doctrine\n\nIntro mentions `## Gone` inline in backticks.\n\n## Kept\n"
     assert missing_anchors(load_mandates(path), doctrine) == ["gone"]
+
+
+def test_expand_languages_and_tier1_suffix_map():
+    assert expand_languages("python") == frozenset({"python"})
+    assert expand_languages("typescript") == frozenset({"typescript"})
+    assert expand_languages("both") == frozenset({"python", "typescript"})
+    assert expand_languages("none") == frozenset()
+    assert TIER1_SUFFIX_LANGUAGES == {
+        ".py": "python",
+        ".ts": "typescript",
+        ".tsx": "typescript",
+    }
 
 
 def _write(tmp_path: Path, **fields) -> Path:
