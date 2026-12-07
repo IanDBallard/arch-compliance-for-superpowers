@@ -1,10 +1,11 @@
 # Coverage adequacy and gate redundancy (0.5.0)
 
-**Status:** Draft v1, 2026-12-07. Ready for user review and `/arch-compliance:adversarial-design-review`.
+**Status:** Draft v1, 2026-12-07. Cleared with absorptions folded in; ready for implementation plan.
+**Adversarial review:** v1 — 2026-12-07, 4 reviewers, CLEARED_WITH_ABSORPTIONS (repo @ 900ec6215bfa0b27d64266219eb40ba898a5201e)
 **Date:** 2026-12-07
 **Spec kinds:** `feature` (`acf-doctor` deterministic coverage & redundancy checks + `--coverage` report; `/acf-coverage` on-demand skill).
 **Repo:** `IanDBallard/arch-compliance-for-superpowers`, off `main` at `a3a87d0` (release `0.4.0`).
-**Governing mandates:** `config/architecture/ARCHITECTURE.md` sections `## Declared, never defaulted`, `## One owner for host paths`, `## Host detectors and call sites`, `## Prose names no host`, `## Declared text decoding`, `## POSIX paths`, `## Single point of definition`, `## Release discipline`, `## Live consumers`, `## No completeness claims`, `## One base exception`.
+**Governing mandates:** `config/architecture/ARCHITECTURE.md` sections `## Fail loud`, `## No shims`, `## Declared, never defaulted`, `## One owner for host paths`, `## Host detectors and call sites`, `## Prose names no host`, `## Declared text decoding`, `## POSIX paths`, `## Single point of definition`, `## Scoped refactor`, `## Release discipline`, `## Live consumers`, `## No completeness claims`, `## One base exception`.
 **No state-machine surface** in the sense of `## FSM transitions` (`config/architecture/ARCHITECTURE.md:88-94`): both `acf-doctor` and `/acf-coverage` are read-only and persist no state field.
 
 ---
@@ -55,9 +56,9 @@ Split `plugins/arch-compliance/python/acf/cli_doctor.py` into focused submodules
 
 - `acf/doctor/__init__.py` — Re-exports `run_checks` and `run_doctor` (structured result used by both line and `--coverage` renderers).
 - `acf/doctor/config.py` — `DoctorHostConfig` loader (`config/architecture/doctor.yml`) and CI file text reader via `acf.repo.RepoTree`.
-- `acf/doctor/wiring.py` — Existing wiring checks (`_pin_findings`, `_llm_findings`, `_lint_findings`, plus CI linter + host-detector overlap).
+- `acf/doctor/wiring.py` — Existing wiring checks (`_pin_findings`, `_llm_findings`, `_lint_findings`) and shared `host_detector_lint_hits(repo, registry, tools)` helper.
 - `acf/doctor/coverage.py` — Deterministic coverage checks and structured coverage summary data.
-- `acf/doctor/redundancy.py` — Deterministic mechanical-redundancy checks.
+- `acf/doctor/redundancy.py` — Deterministic mechanical-redundancy checks (including CI linter + host-detector overlap via `host_detector_lint_hits`, avoiding duplicate warnings for rows already flagged by `_lint_findings`).
 - `acf/doctor/report.py` — Line-by-line renderer (default) and `--coverage` Markdown / JSON renderer.
 
 **CLI flags (`acf-doctor`):**
@@ -82,7 +83,8 @@ All findings below emit `WARN`:
      - Any additional headings declared by the host in `doctor.yml` under `non_rule_headings` (see D5).
 2. **Uncovered repository languages:**
    - Inventory repository source files through `RepoTree.files` using `acf.review.prepass.BUILTIN_EXCLUDES` (`plugins/arch-compliance/python/acf/review/prepass.py:14`), plus `review.yml`'s `exclude` patterns when `review.yml` exists, so `.git/`, `node_modules/`, `.venv/`, etc. are never counted.
-   - Map extensions to ACF's Tier-1 language buckets (`python`: `.py`; `typescript`: `.ts`, `.tsx`).
+   - Map extensions to ACF's Tier-1 language buckets using a single canonical `TIER1_SUFFIX_LANGUAGES` map (`{".py": "python", ".ts": "typescript", ".tsx": "typescript"}`) defined in `acf.registry` (collapsing the duplicate suffix branching in `acf/cli_check_diff.py:154-190`, `hooks/posttooluse_gate.py:51` inside the post-enabled path, and `acf/doctor/coverage.py`).
+   - Expand `Mandate.languages` (`"both"` → `{"python", "typescript"}`, `"none"` → empty set) via a single canonical `expand_languages(language)` helper in `acf.registry` (collapsing `_ROW_LANGUAGES` in `acf/review/packs.py:21-26`, the inline set check in `acf/detectors/host.py:192`, and `acf/doctor/`).
    - For each bucket with `>= 1` non-excluded source file, check whether at least one active (`enforced` or `partial`) mandate covers that language via Tier-1 (`ast`/`guard`) or Tier-3 (`auditor` set). If neither exists, emit `WARN language <lang> has <N> source files but no active Tier-1 or Tier-3 mandate`.
 3. **Under-wired Tier-1 call sites:**
    - For each active `ast`/`guard` row declaring an edit-time site (`hook` or `posttooluse`) without `ci`, emit `WARN <id>: active Tier-1 row declares edit-time hook without ci`.
@@ -135,7 +137,7 @@ Add `plugins/arch-compliance/skills/acf-coverage/SKILL.md`:
    - Under `## Prose names no host`, add `acf-coverage` and `plugins/arch-compliance/python/acf/doctor/` to the tested portability scope.
 3. **Safety & single-owner invariants:**
    - All host paths resolve through `acf.repo` (`ARCH_REL`, `MANDATES_REL`, `REVIEW_REL`, `DOCTOR_REL`, `RepoTree`).
-   - Host detector files are read with `encoding="utf-8"` and never imported.
+   - Every prose, CI, and host detector file read in `acf/doctor/` declares `encoding="utf-8"`, and host detector files are never imported.
    - No new exception hierarchy; any input validation error raises `AcfInputError`.
 
 ---
