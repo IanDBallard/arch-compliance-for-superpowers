@@ -11,7 +11,11 @@ HOST = re.compile(r"GEMINI|§\d|scripts/|scripts\.core|HistoricMansions|book[ _]
 def test_no_module_in_acf_adr_or_the_doctor_names_the_origin_host():
     offenders = [
         f"{path.name}:{n}: {line.strip()}"
-        for path in [*sorted(ADR.glob("*.py")), ADR.parent / "cli_doctor.py"]
+        for path in [
+            *sorted(ADR.glob("*.py")),
+            *sorted((ADR.parent / "doctor").glob("*.py")),
+            ADR.parent / "cli_doctor.py",
+        ]
         for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
         if HOST.search(line)
     ]

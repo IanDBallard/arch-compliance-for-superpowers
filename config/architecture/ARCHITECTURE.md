@@ -250,7 +250,12 @@ here: `repo` `.`, `trusted-checkout` `true` (the workflow file is the opt-in), `
 from the event (`origin/<github.base_ref>`, else `origin/<default branch>`),
 `python-version` `3.12` and `node-version` `22` (`.github/actions/check-diff/action.yml`).
 The pre-push step's `ACF_PREPUSH_OPTIONAL` has no default: unset, or any value but `1`,
-refuses.
+refuses. `config/architecture/doctor.yml` is optional; its `ci_files` and
+`non_rule_headings` fields each default to an empty list (omitted or empty `ci_files`
+skips CI-file checks rather than guessing workflow paths), and `acf-doctor --coverage`
+skips three built-in ACF operational headings (`## Post-merge`, `## Local verification`,
+`## High-frequency misses`) plus any host-declared `non_rule_headings` when checking for
+unbacked doctrine headings.
 
 ## Prose names no host
 
@@ -259,10 +264,12 @@ reaches the gate only through its declaration and its doctrine. Rows:
 `plugin.adr-code-names-no-host` (the gate's package and runtime messages) and
 `plugin.gate-prose-names-no-host` (`plugins/arch-compliance/tests/test_adr_skill_prose.py`
 checks the two gate skills (including `adversarial-design-review/reference.md`),
-`post-merge-housekeeping` (including `post-merge-housekeeping/reference.md`), and `architecture-review` with its
+`post-merge-housekeeping` (including `post-merge-housekeeping/reference.md`),
+`acf-coverage`, and `architecture-review` with its
 rule prompts and technology packs, plus the string constants of
 `plugins/arch-compliance/python/acf/review/`, against the enumerated `FORBIDDEN` list of
-known origin-host (`HistoricMansions`) vocabulary; the other three skills in
+known origin-host (`HistoricMansions`) vocabulary; `test_adr_code_portability.py` also
+scans `plugins/arch-compliance/python/acf/doctor/` and `cli_doctor.py`; the other three skills in
 `plugins/arch-compliance/skills/`, `acf-mandate`, `acf-setup` and `acf-approve`, have no row yet).
 
 ## Frozen ledger format

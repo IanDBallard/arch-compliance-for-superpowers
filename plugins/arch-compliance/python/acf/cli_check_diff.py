@@ -30,7 +30,13 @@ from acf.enforcement import apply_registry, make_line_lookup
 from acf.exceptions import AcfInputError, DetectorPackError, GitError, UnknownDetectorError
 from acf.finding import Finding, Severity
 from acf.repo import MANDATES_REL, RATCHET_BASELINE_REL, RepoTree, resolve_repo
-from acf.registry import DIFF_CALL_SITES, MandateRegistry, unrun_llm_notice, unrun_llm_rows
+from acf.registry import (
+    DIFF_CALL_SITES,
+    TIER1_SUFFIX_LANGUAGES,
+    MandateRegistry,
+    unrun_llm_notice,
+    unrun_llm_rows,
+)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -151,7 +157,8 @@ def _scan_changed(
         posix = path.as_posix()
         in_repo.append(posix)
 
-        if suffix == ".py":
+        lang = TIER1_SUFFIX_LANGUAGES.get(suffix)
+        if lang == "python":
             text = abs_path.read_text(encoding="utf-8")
             file_lines[posix] = text.splitlines()
             findings.extend(scan_python_file(text, posix, added_lines=lines))
@@ -187,7 +194,7 @@ def _scan_changed(
                     digests=digests,
                 )
             )
-        elif suffix in {".ts", ".tsx"}:
+        elif lang == "typescript":
             text = abs_path.read_text(encoding="utf-8")
             file_lines[posix] = text.splitlines()
             findings.extend(

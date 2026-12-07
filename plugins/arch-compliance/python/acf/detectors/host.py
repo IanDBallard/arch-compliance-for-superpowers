@@ -21,7 +21,13 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, model_validator
 from acf.engine import parse_python, validate_hit_fields, validate_posix_rel_path
 from acf.exceptions import AcfInputError, DetectorPackError, UnknownDetectorError
 from acf.finding import Finding, Severity
-from acf.registry import Mandate, MandateRegistry, locate_detector_file, parse_host_detector_ref
+from acf.registry import (
+    Mandate,
+    MandateRegistry,
+    expand_languages,
+    locate_detector_file,
+    parse_host_detector_ref,
+)
 from acf.repo import RepoTree
 
 _ACTIVE_ROOT: Path | None = None
@@ -189,7 +195,7 @@ def scan_host_ast_file(
     mandates = [
         m
         for m in registry.host_rows(call_sites, detection="ast")
-        if m.languages in {language, "both"}
+        if language in expand_languages(m.languages)
     ]
     if not mandates:
         return []

@@ -158,8 +158,15 @@ class RepoTree:
         def refuse(error: OSError) -> None:
             raise AcfInputError(f"cannot read directory {error.filename!r} under the repository root: {error}") from error
 
+        dir_excludes = [p for p in exclude if p.endswith("/")]
         found: dict[str, Path] = {}
-        for directory, _dirs, names in os.walk(self.root, onerror=refuse, followlinks=False):
+        for directory, dirs, names in os.walk(self.root, onerror=refuse, followlinks=False):
+            if dir_excludes:
+                dir_path = Path(directory)
+                rel_dir = "" if dir_path == self.root else self.key(dir_path) + "/"
+                dirs[:] = [
+                    d for d in dirs if not any(path_matches(f"{rel_dir}{d}/_", p) for p in dir_excludes)
+                ]
             for name in names:
                 location = Path(directory) / name
                 key = self.key(location)

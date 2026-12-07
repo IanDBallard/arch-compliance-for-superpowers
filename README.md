@@ -57,6 +57,7 @@ Superpowers owns workflow shape. This plugin owns mandates, gates, audit, and co
 | `/acf-setup` | Bootstrap host `config/architecture/` (including `## Local verification`), `<host>/AGENTS.md` pointer, Claude `.acf/enabled` marker, and diff-gate smoke check |
 | `/acf-mandate` | Add / edit / deprecate rows in `mandates.yml` |
 | `/acf-approve` | Approve host detectors for the repository at a Claude Code permission prompt or in the user's own terminal with typed confirmation (`acf-approval-status` prints the review without writing) |
+| `/acf-coverage` | Read-only coverage adequacy, codebase-driven rule discovery, and gate redundancy / over-testing audit (consumes `acf-doctor --coverage --format json`) |
 | `/architecture-review` | Faceted audit + optional baseline / drift *(Claude Code subagent dispatch in v0.3.6)* |
 | `/adversarial-design-review` | Spec-stage adversarial review gate; the host declares `config/architecture/adr.yml` *(Claude Code subagent dispatch in v0.3.6)* |
 | `/responding-to-adversarial-review` | Answering a blocked adversarial-design-review gate run *(pairs with `/adversarial-design-review`)* |
@@ -148,6 +149,13 @@ The other hooks are a true no-op (exit 0, no third-party imports) until `.acf/en
 - **Typed terminal confirmation in `acf-allow`:** Outside `CLAUDE_CODE_CHILD_SESSION == "1"`, `acf-allow` flushes `stdout` and requires typing `<fingerprint[:8]>` (or `revoke` for `--revoke`) on `stdin`, failing closed on `EOF` / `NUL` / empty pipes.
 - **Cross-harness workspace pointer:** `/acf-setup` Step 6c writes `<host>/AGENTS.md` (with optional `@AGENTS.md` in `<host>/CLAUDE.md`) and Step 8 offers `## Local verification` in `<host>/config/architecture/ARCHITECTURE.md` for confirmed active call sites.
 - **Bounded skill bodies:** `adversarial-design-review` and `post-merge-housekeeping` extract reference tables into `reference.md` so every `SKILL.md` body stays under `24,000` CRLF bytes.
+
+### Upgrading to coverage adequacy and gate redundancy diagnostics (v0.5.0)
+
+- `acf-doctor --repo . --coverage [--format markdown|json]` adds read-only deterministic coverage adequacy checks (doctrine↔registry heading/anchor sync, uncovered source language buckets, under-wired edit-time hooks) and mechanical redundancy checks (cross-tier overlap, duplicate active detectors, manual-vs-Tier-1 overlap, duplicate CI `check-diff` invocations, and CI linter + host-detector overlap). All new findings are `WARN` only; default `acf-doctor --repo .` output is unchanged.
+- `config/architecture/doctor.yml` now accepts optional `non_rule_headings` (extra `## ` headings in `ARCHITECTURE.md` to skip alongside `## Post-merge`, `## Local verification`, and `## High-frequency misses`) and optional `ci_files`.
+- New `/acf-coverage` skill runs `acf-doctor --repo . --coverage --format json` and layers on codebase-driven rule discovery and semantic linter/prompt/test redundancy analysis.
+- Bump the check-diff action pin to `@v0.5.0`.
 
 ### Upgrading a host to the declared run limit and `acf-doctor` (v0.4.0)
 

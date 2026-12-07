@@ -132,3 +132,23 @@ def test_files_unreadable_directory_fails_loud(tmp_path, monkeypatch):
     monkeypatch.setattr(os, "walk", walk)
     with pytest.raises(AcfInputError, match="cannot read directory"):
         RepoTree(tmp_path).files(["**"], [])
+
+
+def test_files_prunes_excluded_directories_during_walk(tmp_path, monkeypatch):
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "a.py").write_text("x = 1\n", encoding="utf-8")
+    (tmp_path / "node_modules" / "pkg").mkdir(parents=True)
+    (tmp_path / "node_modules" / "pkg" / "b.ts").write_text("export const x = 1;\n", encoding="utf-8")
+
+    visited: list[Path] = []
+    real_walk = os.walk
+
+    def spy_walk(top, onerror=None, followlinks=False):
+        for dirpath, dirs, files in real_walk(top, onerror=onerror, followlinks=followlinks):
+            visited.append(Path(dirpath))
+            yield dirpath, dirs, files
+
+    monkeypatch.setattr(os, "walk", spy_walk)
+    found = RepoTree(tmp_path).files(["*.py", "*.ts"], ["node_modules/"])
+    assert found == [tmp_path.resolve() / "src" / "a.py"]
+    assert not any("node_modules" in p.parts for p in visited)
