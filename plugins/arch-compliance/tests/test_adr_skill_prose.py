@@ -12,6 +12,7 @@ SKILLS = Path(__file__).resolve().parents[1] / "skills"
 GATE = SKILLS / "adversarial-design-review"
 RESPOND = SKILLS / "responding-to-adversarial-review"
 HOUSEKEEPING = SKILLS / "post-merge-housekeeping"
+COVERAGE = SKILLS / "acf-coverage" / "SKILL.md"
 REVIEW_SKILL = SKILLS / "architecture-review" / "SKILL.md"
 FILES = [
     GATE / "SKILL.md", GATE / "reference.md", GATE / "claims" / "extraction.md",
@@ -19,6 +20,7 @@ FILES = [
     GATE / "reviewers" / "refuter.md", GATE / "reviewers" / "sweeper.md",
     RESPOND / "SKILL.md",
     HOUSEKEEPING / "SKILL.md", HOUSEKEEPING / "reference.md",
+    COVERAGE,
 ]
 RULES_DIR = SKILLS / "architecture-review" / "rules"
 REVIEW_PY = Path(__file__).resolve().parents[1] / "python" / "acf" / "review"

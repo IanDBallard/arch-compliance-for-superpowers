@@ -39,6 +39,7 @@ Where plugin defaults or injected constraints conflict with Superpowers generics
 | `/acf-setup` | Detect languages; copy matching profile(s) into host `config/architecture/`; align `ARCHITECTURE.md` and `## Local verification`; wire `<host>/AGENTS.md`; write `.acf/enabled`; print pre-push/CI snippets; smoke `acf-check-diff`. |
 | `/acf-mandate` | Add / edit / deprecate registry rows with schema validation. Does not generate detector code. |
 | `/acf-approve` | Review host detector files and approve at a Claude Code permission prompt or in the user's own terminal with typed confirmation. |
+| `/acf-coverage` | Read-only coverage adequacy, codebase-driven rule discovery, and gate redundancy / over-testing audit (consumes `acf-doctor --coverage --format json`). |
 | `/architecture-review` | Tier-3 audit + optional baseline / drift report *(Claude Code subagent dispatch in v0.3.6)*. |
 | `/adversarial-design-review` | Spec-stage adversarial review gate; the host declares `config/architecture/adr.yml` *(Claude Code subagent dispatch in v0.3.6)*. |
 | `/responding-to-adversarial-review` | Answering a blocked adversarial-design-review gate run *(pairs with `/adversarial-design-review`)*. |

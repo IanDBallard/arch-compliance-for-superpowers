@@ -24,7 +24,7 @@ class DoctorHostConfig(BaseModel):
 
 
 def load_doctor_config(repo: Path) -> DoctorHostConfig | None:
-    """Load ``config/architecture/doctor.yml`` if present, else ``None``."""
+    """Load the host doctor declaration (``DOCTOR_REL``) if present, else ``None``."""
     if not (repo / DOCTOR_REL).is_file():
         return None
     return load_model_file(
