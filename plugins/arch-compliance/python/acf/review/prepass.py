@@ -20,6 +20,7 @@ BUILTIN_EXCLUDES: tuple[str, ...] = (
     "worktrees/",
     "dist/",
     "build/",
+    ".svelte-kit/",
     ".mypy_cache/",
     ".pytest_cache/",
     ".ruff_cache/",

@@ -28,7 +28,7 @@ def test_profile_arch_anchors_match_architecture_md() -> None:
         )
         assert regs.mandates, f"{profile_dir.name}: empty mandates.yml"
 
-        check_auditors(regs, profile_dir)
+        check_auditors(regs, profile_dir, include_unenforced=True)
 
         missing = missing_anchors(regs, arch_text)
         assert missing == [], (
