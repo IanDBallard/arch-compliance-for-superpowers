@@ -34,7 +34,7 @@ Inspect the host repository's manifests (`pyproject.toml`, `package.json`, `tsco
    - `fail-loud.ratchet` — when the repo has legacy bare/broad `except` handlers that cannot all be fixed at once and should be frozen against growth.
    - `facade.forbid-sink` — when a protected manifest, registry, or state file is meant to be written only through one allowlisted service module.
    - `fsm.transition-guard` — when domain models mutate an explicit state field that should pass through a transition validator.
-   - `soft.react-boundaries` — when React view components contain direct network calls, data fetching, or domain aggregation logic.
+   - `soft.react-boundaries` / `soft.svelte-boundaries` — when React or Svelte view components contain direct network calls, data fetching, or domain aggregation logic.
 2. **Custom mandate candidates:**
    - Look for recurring architectural invariants or repeated error-prone patterns in the repo that have no rule in `config/architecture/ARCHITECTURE.md` or `config/architecture/mandates.yml` yet.
    - Every candidate must cite at least two concrete `file:line` sites observed in the repo. Do not emit generic filler recommendations.
