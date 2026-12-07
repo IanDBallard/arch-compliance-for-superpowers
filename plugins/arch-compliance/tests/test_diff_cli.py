@@ -536,3 +536,58 @@ def test_llm_only_registry_prints_the_notice_then_refuses(
     assert main(["--mode", "staged", "--repo", str(repo), "--call-site", "ci"]) == 1
     err = capsys.readouterr().err
     assert err.index(_NOTICE) < err.index("selects no active")
+
+
+_SVELTE_MANDATES = """- id: fail-loud.empty-catch
+  title: Empty catch
+  severity: BLOCK
+  detection: ast
+  detector: empty_catch
+  languages: typescript
+  call_sites: [ci, precommit, hook]
+  exemption_tokens: [fail-loud.empty-catch-ok]
+  status: enforced
+  arch_anchor: "## Fail loud"
+"""
+
+
+def test_staged_svelte_empty_catch_blocks_and_exemption_clears(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo = _init_repo(tmp_path)
+    _write_mandates(repo, _SVELTE_MANDATES)
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-m", "mandates")
+
+    svelte = repo / "App.svelte"
+    svelte.write_text(
+        '<script lang="ts">\n  try { work(); } catch (e) {}\n</script>\n<p>hi</p>\n',
+        encoding="utf-8",
+    )
+    _git(repo, "add", "App.svelte")
+    assert main(["--mode", "staged", "--repo", str(repo), "--call-site", "precommit"]) == 1
+    assert "fail-loud.empty-catch" in capsys.readouterr().out
+
+    svelte.write_text(
+        '<script lang="ts">\n  try { work(); } catch (e) {} // fail-loud.empty-catch-ok: test\n</script>\n<p>hi</p>\n',
+        encoding="utf-8",
+    )
+    _git(repo, "add", "App.svelte")
+    assert main(["--mode", "staged", "--repo", str(repo), "--call-site", "precommit"]) == 0
+
+
+def test_staged_malformed_svelte_fails_loud(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo = _init_repo(tmp_path)
+    _write_mandates(repo, _SVELTE_MANDATES)
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-m", "mandates")
+
+    (repo / "Broken.svelte").write_text(
+        '<script lang="ts">\n  const x = ;\n</script>\n',
+        encoding="utf-8",
+    )
+    _git(repo, "add", "Broken.svelte")
+    assert main(["--mode", "staged", "--repo", str(repo), "--call-site", "precommit"]) == 1
+    assert capsys.readouterr().err.strip() != ""
