@@ -1,6 +1,7 @@
 # First-class Svelte 5 support (0.6.0)
 
-**Status:** Draft v2, 2026-12-07. Ready for `/arch-compliance:adversarial-design-review`.
+**Status:** Draft v2, 2026-12-07. Cleared with absorptions folded in; ready for implementation plan.
+**Adversarial review:** v2 — 2026-12-07, 4 reviewers, CLEARED_WITH_ABSORPTIONS (repo @ 4be68f9cceead921d801ac070565f63c721ea7bd)
 **Date:** 2026-12-07
 **Spec kinds:** `feature` (`svelte-app` starter profile, `llm_svelte_boundaries` Tier-2 prompt ID, `/acf-setup` Svelte detection & merge rules, `.svelte-kit/` in `BUILTIN_EXCLUDES`, and Tier-1 `.svelte` `<script>` scanning via `svelte/compiler` v5).
 **Repo:** `IanDBallard/arch-compliance-for-superpowers`, off `feat/coverage-adequacy-and-redundancy` at `10e3286` (release `0.5.0`).
@@ -57,7 +58,8 @@ Add `"llm_svelte_boundaries"` to `LLM_PROMPT_IDS` (`plugins/arch-compliance/pyth
 
 ### D3. `/acf-setup` Svelte detection, runtime install, merge rules, and review packs (`plugins/arch-compliance/skills/acf-setup/SKILL.md`)
 
-- **Step 3 (`SKILL.md:48-69`):**
+- **Step 2 & Step 3 (`SKILL.md:44-69`):**
+  - Update Step 2 (`SKILL.md:44`) to list `profiles/svelte-app/` alongside `profiles/react-app/` and `profiles/python-service/`, Step 3 (`SKILL.md:57`) to include `.svelte-kit` in the scan ignore list, and Step 3 (`SKILL.md:67`) to remove the stale "do not invent a third profile" wording.
   - **Svelte / SvelteKit** — true when `package.json` lists `svelte` or `@sveltejs/kit` in `dependencies` / `devDependencies`, or non-trivial `*.svelte` files exist outside excluded dirs → select `profiles/svelte-app/`.
   - **TypeScript / React** — selected when TypeScript/JSX exists without Svelte (or merged alongside `svelte-app` if a monorepo carries both).
 - **Step 4 (`SKILL.md:85`):** Run `npm ci` in `detectors/typescript` whenever **TypeScript, React, or Svelte** was detected (skip only for Python-only hosts).
@@ -101,7 +103,7 @@ Add `"llm_svelte_boundaries"` to `LLM_PROMPT_IDS` (`plugins/arch-compliance/pyth
 ## 5. Release
 
 - Bump version from `0.5.0` to `0.6.0` across `pyproject.toml`, `plugins/arch-compliance/.claude-plugin/plugin.json`, `plugins/arch-compliance/.antigravity-plugin/plugin.json`, and `plugins/arch-compliance/.cursor-plugin/plugin.json`.
-- Update `config/architecture/ARCHITECTURE.md` at line 10 (`.py`, `.ts`, `.tsx`, and `.svelte`) and lines 34-36 (include `bad.svelte` among the exempted detector fixtures), and document `svelte-app` and `.svelte` Tier-1 support in `README.md` and `docs/guides/SUPERPOWERS_COMPLEMENT.md`.
+- Update `config/architecture/ARCHITECTURE.md` at line 10 (`.py`, `.ts`, `.tsx`, and `.svelte`) and lines 34-36 (include `bad.svelte` among the exempted detector fixtures), add `soft.svelte-boundaries` alongside `soft.react-boundaries` in `plugins/arch-compliance/skills/acf-coverage/SKILL.md:37`, and document `svelte-app` and `.svelte` Tier-1 support in `README.md` and `docs/guides/SUPERPOWERS_COMPLEMENT.md`.
 
 ---
 
@@ -111,7 +113,7 @@ Add `"llm_svelte_boundaries"` to `LLM_PROMPT_IDS` (`plugins/arch-compliance/pyth
   - Add `plugins/arch-compliance/tests/fixtures/typescript/bad.svelte` (containing `<script module>` with `explicit_any`, `<script lang="ts">` with `empty_catch` and `explicit_any` — each flagged line carrying its inline exemption token with a reason, matching `bad.tsx` per `config/architecture/ARCHITECTURE.md:34-38`, so this repo's own diff gate passes while `scan.ts --self-test` still sees the raw findings — plus `<svelte:head><script>/* ignored */</script></svelte:head>`) and `good.svelte` (clean Svelte 5 runes component).
   - Assert exact 1-based line numbers, `--lines` filtering, `<svelte:head>` ignored, and markup-only `.svelte` returning `[]`.
 - **Python test suite:**
-  - `plugins/arch-compliance/tests/test_profile_drift.py`: extend to validate every profile row whose `auditor` is set (including `status: unenforced` rows, which `check_auditors` skips at `rules.py:170`) against `RULES` and `RULES[auditor].model_validate(params or {})`, ensuring `soft.single-owner` and `soft.state-machines` stay schema-valid.
+  - `plugins/arch-compliance/python/acf/review/rules.py` & `plugins/arch-compliance/tests/test_profile_drift.py`: add `include_unenforced: bool = False` to `check_auditors()` (`rules.py:164-174`) and call `check_auditors(regs, profile_dir, include_unenforced=True)` in `test_profile_drift.py:31` so both active and `status: unenforced` profile rows (`soft.single-owner`, `soft.state-machines`) go through the single `_rule_row` validator (including undeclared-key rejection).
   - `plugins/arch-compliance/tests/test_registry.py`: assert `TIER1_SUFFIX_LANGUAGES[".svelte"] == "typescript"`.
   - `plugins/arch-compliance/tests/test_cli_doctor.py:138`: derive the parametrized profile list dynamically from `sorted(p.name for p in PROFILES.iterdir() if p.is_dir())` (eliminating the hardcoded list).
   - `plugins/arch-compliance/tests/test_diff_cli.py`: test staged `.svelte` violation blocking (`empty_catch`), inline exemption (`// fail-loud.empty-catch-ok: reason`), and clean `.svelte` passing.
