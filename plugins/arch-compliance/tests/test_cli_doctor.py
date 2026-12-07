@@ -182,3 +182,12 @@ def test_llm_row_is_quiet_when_a_ci_file_runs_acf_check_llm(tmp_path, capsys):
 def test_llm_row_check_is_skipped_without_declared_ci_files(tmp_path, capsys):
     assert main(["--repo", str(_with_llm_row(_host(tmp_path)))]) == 0
     assert capsys.readouterr().out == ""
+
+
+def test_doctor_yml_without_ci_files_skips_ci_checks(tmp_path, capsys):
+    host = _with_llm_row(_host(tmp_path))
+    (host / "config" / "architecture" / "doctor.yml").write_text(
+        "non_rule_headings:\n  - '## Notes'\n", encoding="utf-8"
+    )
+    assert main(["--repo", str(host)]) == 0
+    assert capsys.readouterr().out == ""
