@@ -17,6 +17,12 @@ from acf.registry import (
 )
 
 _PIN = re.compile(r"actions/check-diff@(\S+)")
+_HOST_SETUP = re.compile(r"^\s*host-setup\s*:\s*\S", re.MULTILINE)
+
+
+def strip_yaml_comments(text: str) -> str:
+    """Drop full-line YAML comments so prose notes never trigger CI regex checks."""
+    return "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("#"))
 
 
 def pin_findings(ci: list[tuple[str, str]]) -> list[str]:
@@ -24,14 +30,30 @@ def pin_findings(ci: list[tuple[str, str]]) -> list[str]:
     return [
         f"WARN {key}: check-diff action pinned to {pin}; installed acf is {want}"
         for key, text in ci
-        for pin in _PIN.findall(text)
+        for pin in _PIN.findall(strip_yaml_comments(text))
         if pin != want
     ]
 
 
+def unused_host_setup_findings(
+    registry: MandateRegistry, ci: list[tuple[str, str]]
+) -> list[str]:
+    """Warn when a check-diff workflow sets host-setup with no active ci host rows."""
+    if registry.host_rows(frozenset({"ci"})):
+        return []
+    findings: list[str] = []
+    for key, text in ci:
+        active = strip_yaml_comments(text)
+        if _PIN.search(active) and _HOST_SETUP.search(active):
+            findings.append(
+                f"WARN {key}: check-diff sets host-setup but mandates.yml has no active ci host rows; remove host-setup"
+            )
+    return findings
+
+
 def llm_findings(registry: MandateRegistry, ci: list[tuple[str, str]]) -> list[str]:
     """An llm row at a diff site is dead unless some declared CI file runs acf-check-llm."""
-    if any("acf-check-llm" in text for _, text in ci):
+    if any("acf-check-llm" in strip_yaml_comments(text) for _, text in ci):
         return []
     return [
         f"ERROR {unrun_llm_notice(row, site)} (no declared CI file names acf-check-llm)"

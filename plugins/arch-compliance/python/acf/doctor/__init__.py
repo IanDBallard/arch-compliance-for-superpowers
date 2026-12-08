@@ -13,6 +13,7 @@ from acf.doctor.wiring import (
     lint_findings,
     llm_findings,
     pin_findings,
+    unused_host_setup_findings,
 )
 from acf.repo import MANDATES_REL
 
@@ -24,7 +25,11 @@ def run_checks(repo: Path) -> list[str]:
     findings: list[str] = []
     ci = ci_texts(repo, cfg, findings)
     if ci is not None:
-        findings += pin_findings(ci) + llm_findings(registry, ci)
+        findings += (
+            pin_findings(ci)
+            + llm_findings(registry, ci)
+            + unused_host_setup_findings(registry, ci)
+        )
     hits = host_detector_lint_hits(repo, registry, lint_tools(repo))
     findings += lint_findings(hits)
     return findings
@@ -37,7 +42,11 @@ def run_doctor(repo: Path) -> DoctorReport:
     wiring: list[str] = []
     ci = ci_texts(repo, cfg, wiring)
     if ci is not None:
-        wiring += pin_findings(ci) + llm_findings(registry, ci)
+        wiring += (
+            pin_findings(ci)
+            + llm_findings(registry, ci)
+            + unused_host_setup_findings(registry, ci)
+        )
     hits = host_detector_lint_hits(repo, registry, lint_tools(repo))
     wiring += lint_findings(hits)
     coverage, summary = coverage_checks(repo, registry, cfg)
