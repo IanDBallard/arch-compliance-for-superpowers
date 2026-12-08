@@ -81,6 +81,30 @@ def test_stale_pin_warns(tmp_path, capsys):
     assert out.startswith("WARN .github/workflows/arch.yml: check-diff action pinned to v0.0.1")
 
 
+def test_commented_pin_does_not_warn(tmp_path, capsys):
+    workflow = "# old: actions/check-diff@v0.0.1\n" + _pin(f"v{version('acf')}")
+    assert main(["--repo", str(_host(tmp_path, workflow=workflow))]) == 0
+    assert capsys.readouterr().out == ""
+
+
+def test_unused_host_setup_warns_when_no_ci_host_rows(tmp_path, capsys):
+    workflow = _pin(f"v{version('acf')}") + "        with:\n          host-setup: npm ci --prefix web\n"
+    host = _host(tmp_path, workflow=workflow, sites="[hook]")
+    assert main(["--repo", str(host)]) == 0
+    out = capsys.readouterr().out
+    assert (
+        "WARN .github/workflows/arch.yml: check-diff sets host-setup but mandates.yml has no active ci host rows; remove host-setup"
+        in out
+    )
+
+
+def test_host_setup_is_quiet_when_ci_host_row_exists(tmp_path, capsys):
+    workflow = _pin(f"v{version('acf')}") + "        with:\n          host-setup: npm ci --prefix web\n"
+    host = _host(tmp_path, workflow=workflow, sites="[ci]")
+    assert main(["--repo", str(host)]) == 0
+    assert capsys.readouterr().out == ""
+
+
 def test_a_declared_ci_file_may_be_a_file(tmp_path, capsys):
     host = _host(tmp_path, ci_files="[ci.yml]")
     (host / "ci.yml").write_text(_pin("v0.0.1"), encoding="utf-8")

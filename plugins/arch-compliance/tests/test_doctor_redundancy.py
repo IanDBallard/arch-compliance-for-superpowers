@@ -141,6 +141,32 @@ def test_duplicate_ci_check_diff_invocations_warn(tmp_path: Path):
     ]
 
 
+def test_ci_over_execution_ignores_yaml_comment_lines(tmp_path: Path):
+    repo = _write_mandates(
+        tmp_path,
+        """- id: fail-loud.bare-except
+  title: Bare except
+  severity: BLOCK
+  detection: ast
+  detector: fail_loud_bare_except
+  languages: python
+  call_sites: [ci]
+  exemption_tokens: []
+  status: enforced
+  arch_anchor: "## Fail loud"
+""",
+    )
+    registry = load_gate_registry(repo, repo / MANDATES_REL)
+    ci = [
+        (
+            ".github/workflows/arch.yml",
+            "# Runs acf-check-diff --call-site ci on pull requests\n"
+            "      - uses: o/r/.github/actions/check-diff@v0.6.0\n",
+        ),
+    ]
+    assert redundancy_checks(registry, ci, []) == []
+
+
 def test_ci_linter_overlap_warns_for_hook_row_and_does_not_double_flag_non_hook_row(tmp_path: Path):
     (tmp_path / "det").mkdir()
     (tmp_path / "det" / "ruff_hook.py").write_text("subprocess.run(['ruff'])\n", encoding="utf-8")

@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 from collections import defaultdict
 
+from acf.doctor.wiring import strip_yaml_comments
 from acf.registry import (
     HOOK_CALL_SITES,
     Mandate,
@@ -68,7 +69,7 @@ def _ci_over_execution_findings(ci: list[tuple[str, str]] | None) -> list[str]:
     count = 0
     files: list[str] = []
     for key, text in ci:
-        hits = _CHECK_DIFF_INVOCATION.findall(text)
+        hits = _CHECK_DIFF_INVOCATION.findall(strip_yaml_comments(text))
         if hits:
             count += len(hits)
             files.append(key)
