@@ -1,6 +1,8 @@
 # Derived Documents: a Built-in Guard, Asked for at Setup, Reconciled After Merge
 
-**Status:** v3, 2026-12-16. Approved by the owner 2026-12-16; cleared by the owner 2026-12-16.
+**Status:** v4, 2026-12-16. v3 was cleared by the owner 2026-12-16; v4 adds the per-document
+`exclude` list and label un-escaping on the owner's ruling of 2026-12-16, after a trial run on the
+first host.
 **Adversarial review:** v3 — 2026-12-16, owner cleared after the v2 full run (BLOCKED), decision `DERIVED_DOCUMENTS_v3_decision_2026-12-16.md` (repo @ 582fb23)
 **Date:** 2026-12-16
 **Spec kinds:** `feature`
@@ -91,19 +93,23 @@ The gate calls it and setup (§3.3) calls it.
 `check_documents` raises `DetectorPackError` (`plugins/arch-compliance/python/acf/exceptions.py:29`)
 for a missing or ill-typed field, a `label_pattern` that does not compile or does not hold
 exactly one capture group, an empty `documents`, or an entry without `path`, a non-empty
-`describes` and `ignore`. No load-time params check is added.
+`describes`, `exclude` and `ignore`. No load-time params check is added.
 
 **Per declared document:**
-1. **Files.** The described files are `RepoTree(repo).files(describes, [])`
+1. **Files.** The described files are `RepoTree(repo).files(describes, exclude)`
    (`plugins/arch-compliance/python/acf/repo.py:150`), as `acf.doctor.coverage` lists source
    files (`plugins/arch-compliance/python/acf/doctor/coverage.py:77`), so globs match through
    `acf.repo.path_matches` (`:102`) and no other dialect (`## One owner for host paths`,
-   `## Single point of definition`). Each declared document's path is then removed from that
+   `## Single point of definition`). `exclude` holds the same dialect; a directory pattern
+   (`node_modules/`) is pruned from the walk, so a host keeps large folders out of every run.
+   Each declared document's path is then removed from that
    list by comparing it with the file's key as a literal string, not as a glob. Declared
    documents are left out because a document contains its own quotes: searched, it would pass
    every label.
 2. **Labels.** The row's `label_pattern` is applied with `re.finditer` over the document's
-   whole text, no flags. Each match's one capture group is a label, after removing
+   whole text, no flags. Each match's one capture group is a label, after replacing each
+   escaped `\\`, `\'` or `\"` by the character it escapes, in one left-to-right pass (a
+   document that is source code writes `Time\'s up` for the label `Time's up`), then removing
    surrounding whitespace and one trailing `.`, `,`, `;` or `:`. A label equal, after that
    trimming, to an entry of the document's `ignore` is skipped. A label quoted more than once
    is checked once, at its first occurrence.
@@ -149,11 +155,13 @@ One row per host, since a built-in mandate id is reserved for its built-in row. 
     documents:
       - path: cayenne-web/src/lib/features/help/quickStart.ts
         describes: ["cayenne-web/src/**/*.svelte", "cayenne-web/src/**/*.ts"]
+        exclude: ["node_modules/", ".git/"]
         ignore: ["Added to Christmas holiday 2026 · 3 recipes"]
 ```
 
 `label_pattern` must compile and hold exactly one capture group; `documents` is a non-empty
-list; each entry has `path`, a non-empty `describes`, and `ignore` (which may be empty). The
+list; each entry has `path`, a non-empty `describes`, and `exclude` and `ignore` (each of
+which may be empty). The
 guard checks them when it runs (§3.1).
 
 ### 3.3 `/acf-setup`
@@ -163,8 +171,9 @@ A new step after Step 5 (merging the mandate files), "Documents that describe th
    words. With none, write nothing and record `derived documents: none declared`.
 2. Say that where a document is itself code, importing the labels the screens render makes a
    stale label impossible, and is better than this check where it is practical.
-3. For each document, record its path and the globs of the code it describes, and agree the
-   label pattern from how the document quotes.
+3. For each document, record its path, the globs of the code it describes and the folders to
+   leave out of the walk (dependency, build and version-control folders), and agree the label
+   pattern from how the document quotes.
 4. Write the row, add `## Documents that describe the code` to the host's ARCHITECTURE.md as a
    whole line (the row's `arch_anchor`), and list each document under the host's tracking
    documents bullet in `## Post-merge` with the closing rule of §3.4.
@@ -196,7 +205,8 @@ closing rule (`SKILL.md:307-309`).
 
 - The guard: a label present; absent; present only in an undescribed file; present only in
   the document (fails); present only in a deleted file (fails); trimmed of trailing
-  punctuation; ignored; quoted twice (one finding); an unused `ignore` entry; a missing
+  punctuation; un-escaped (`Time\'s up` passes against `Time's up`, and `\\` against `\`);
+  excluded (a label present only under an `exclude` folder fails); ignored; quoted twice (one finding); an unused `ignore` entry; a missing
   document, a `describes` list matching nothing and an undecodable file, each raising
   `AcfInputError`.
 - `check_documents` raises `DetectorPackError` for each missing or ill-typed `params` field,
@@ -239,7 +249,7 @@ a tracking document's closing rule. The new elements are the guard and the setup
 | Many labels on first run (composed text, examples) | Setup's one-off run and the user-approved `ignore` list; the unused-ignore finding keeps it honest |
 | A label matches by chance inside unrelated code text | Accepted: such a stale label is missed |
 | A label the code composes at run time is reported as stale | Listed in `ignore` at setup or when it appears |
-| `RepoTree.files` walks the whole working tree, ignored folders included, on every diff-gate run | Accepted for the first version: it runs only at the diff sites, never in the hook; a slow host is the signal to add folder excludes in a later version |
+| `RepoTree.files` walks the whole working tree on every diff-gate run | Each document's `exclude` prunes folders from the walk; it runs only at the diff sites, never in the hook |
 | A broad `describes` reaches build output, where a stale label still appears | Setup asks for the source folders only; the host keeps `describes` narrow |
 | A host quotes with marks other than `"` | `label_pattern` is the host's own |
 
