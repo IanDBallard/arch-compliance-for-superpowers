@@ -18,6 +18,7 @@ Complete these steps in order. Create a todo per step and check each off.
 3. Detect languages
 4. Install runtime dependencies (Python package; TS detector `npm ci` when TypeScript detected)
 5. Copy or merge profile(s) into host `config/architecture/`
+5b. Declare documents that describe the code, or record none
 6. Align ARCHITECTURE.md (prompt if host already has one)
 6b. Write `config/architecture/review.yml` (ask the user for every value)
 6c. Wire `<host>/AGENTS.md` pointer (optional `<host>/CLAUDE.md` `@AGENTS.md`)
@@ -110,6 +111,10 @@ Prefer **one** `mandates.yml` and **one** `ARCHITECTURE.md`:
 2. **ARCHITECTURE.md** — merge body bullets under shared `##` anchors without duplicating headings; every mandate `arch_anchor` must remain a stripped whole line. Note the host is polyglot.
 
 If merge is ambiguous, show choices and confirm; never invent new mandate IDs. If the user refuses merge, copy sibling `*.mandates.yml.bak` files and remind them `config/architecture/mandates.yml` is the active registry.
+
+## Step 5b — Documents that describe the code
+
+Ask which documents, if any, describe the code to people and quote its on-screen words. None: record `derived documents: none declared` and go on. Otherwise follow `reference.md`, "Declaring documents that describe the code (Step 5b)".
 
 ## Step 6 — ARCHITECTURE.md path
 
@@ -240,7 +245,7 @@ jobs:
 
 - `<version>` is the installed plugin's version, so CI and the local hooks run the same detectors.
 - The action installs the plugin itself (from its own files, into its own virtual environment); the host installs nothing for CI. It runs on Linux and macOS runners.
-- It runs on pull requests. On a push to the default branch the diff is empty, so per-file rows check nothing. Add `push: branches: [<default-branch>]` only when the registry has an active `fail_loud_ratchet` row or a host guard row at `ci`, which run on an empty diff. Decide with the package, never by eye: `acf.detectors.load_gate_registry(repo, repo / acf.repo.MANDATES_REL)`, then `registry.active(frozenset({"ci"}), detector="fail_loud_ratchet")` and `registry.host_rows(frozenset({"ci"}), detection="guard")`.
+- It runs on pull requests. On a push to the default branch the diff is empty, so per-file rows check nothing. Add `push: branches: [<default-branch>]` only when the registry has an active `fail_loud_ratchet` row, a `derived_document_labels` row, or a host guard row at `ci`, which run on an empty diff. Decide with the package, never by eye: `acf.detectors.load_gate_registry(repo, repo / acf.repo.MANDATES_REL)`, then `registry.active(frozenset({"ci"}), detector="fail_loud_ratchet")` and `registry.host_rows(frozenset({"ci"}), detection="guard")`.
 - It carries no `paths-ignore`, so a host that makes it a required check never leaves a docs-only pull request waiting; the host may add its own.
 - A host with one CI workflow may instead add the job there under `if: github.event_name == 'pull_request'` (or the push condition above).
 - When host detectors need dependencies (a Python package, or `node_modules` for a tool they run), add `with: host-setup: <command>` to the `uses:` step. Read the host rows' detector files and propose the command (for example `npm ci --prefix web`). It runs from the host root after the action's own setup, with its virtual environment first on `PATH`.

@@ -104,6 +104,7 @@ Portable Python detectors (enable via profile / `/acf-mandate`):
 | `posix_paths_str_serialization` | `posix-paths.str-serialization` | `ci`, `precommit`, `hook`, `posttooluse` | AST |
 | `no_build_artifacts` | `ops.no-build-artifacts` | `ci`, `precommit`, `hook`, `posttooluse` | Guard; `params.path_prefixes` |
 | `fail_loud_ratchet` | `fail-loud.ratchet` | `ci`, `precommit` | Guard; needs baseline JSON; never runs at the hook |
+| `derived_document_labels` | `docs.derived-document-labels` | `ci`, `precommit` | Guard; `params.label_pattern`, `params.documents`; never runs at the hook |
 | `forbid_facade_sink` | `facade.forbid-sink` | `ci`, `precommit`, `hook`, `posttooluse` | Config AST; `params.target_literal_re` |
 | `fsm_transition_guard` | `fsm.transition-guard` | `ci`, `precommit`, `hook`, `posttooluse` | Config AST; `params.state_field` / `validator_name` |
 

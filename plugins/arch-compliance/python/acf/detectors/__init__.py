@@ -7,6 +7,10 @@ from pathlib import Path
 from types import MappingProxyType
 
 from acf.detectors.build_artifacts import BUILD_ARTIFACT_DETECTOR_ID, BUILD_ARTIFACTS_MANDATE_ID
+from acf.detectors.derived_documents import (
+    DERIVED_DOCUMENTS_DETECTOR_ID,
+    DERIVED_DOCUMENTS_MANDATE_ID,
+)
 from acf.detectors.facade_sinks import FACADE_SINK_DETECTOR_ID, FACADE_SINK_MANDATE_ID
 from acf.detectors.fail_loud_ratchet import (
     FAIL_LOUD_RATCHET_DETECTOR_ID,
@@ -52,6 +56,9 @@ KNOWN_DETECTORS: Mapping[str, BuiltinDetector] = MappingProxyType(
         ),
         FAIL_LOUD_RATCHET_DETECTOR_ID: BuiltinDetector(
             FAIL_LOUD_RATCHET_MANDATE_ID, DIFF_CALL_SITES
+        ),
+        DERIVED_DOCUMENTS_DETECTOR_ID: BuiltinDetector(
+            DERIVED_DOCUMENTS_MANDATE_ID, DIFF_CALL_SITES
         ),
     }
 )

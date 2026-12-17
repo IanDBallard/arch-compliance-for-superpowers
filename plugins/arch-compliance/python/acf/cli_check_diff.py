@@ -15,6 +15,7 @@ from acf.detectors.build_artifacts import (
     build_artifact_args,
     scan_build_artifact_paths,
 )
+from acf.detectors.derived_documents import DERIVED_DOCUMENTS_DETECTOR_ID, check_documents
 from acf.detectors.facade_sinks import (
     FACADE_SINK_DETECTOR_ID,
     facade_sink_args,
@@ -233,6 +234,9 @@ def _scan_changed(
                 ),
             )
         )
+
+    for mandate in registry.active(sites, detector=DERIVED_DOCUMENTS_DETECTOR_ID):
+        findings.extend(check_documents(repo, mandate.params))
 
     findings.extend(
         scan_host_guards(repo, in_repo, registry, file_lines, call_sites=sites, digests=digests)

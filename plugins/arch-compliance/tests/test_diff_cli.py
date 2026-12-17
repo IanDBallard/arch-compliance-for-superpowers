@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import shutil
 import subprocess
 from pathlib import Path
@@ -270,6 +271,65 @@ def test_ci_only_row_reports_at_ci_not_at_precommit(
     assert "fail-loud.bare-except" in capsys.readouterr().out
     assert main(["--mode", "staged", "--repo", str(repo), "--call-site", "precommit"]) == 0
     assert "fail-loud.bare-except" not in capsys.readouterr().out
+
+
+_DERIVED_ROW = """- id: docs.derived-document-labels
+  title: Derived document labels
+  severity: BLOCK
+  detection: guard
+  detector: derived_document_labels
+  languages: none
+  call_sites: [ci, precommit]
+  exemption_tokens: []
+  status: enforced
+  arch_anchor: "# Fail loud"
+  params:
+    label_pattern: {pattern}
+    documents: [{{"path": "docs/guide.md", "describes": ["src/**/*.py"], "exclude": [], "ignore": []}}]
+"""
+
+
+def _derived_repo(tmp_path: Path, *, pattern: str, guide: str | None) -> Path:
+    repo = _init_repo(tmp_path)
+    _write_mandates(repo, _DERIVED_ROW.format(pattern=json.dumps(pattern)))
+    (repo / "src").mkdir()
+    (repo / "src" / "a.py").write_text("x = 1\n", encoding="utf-8")
+    if guide is not None:
+        (repo / "docs").mkdir()
+        (repo / "docs" / "guide.md").write_text(guide, encoding="utf-8")
+    _git(repo, "add", "src/a.py")
+    return repo
+
+
+@pytest.mark.parametrize("site", ["ci", "precommit"])
+def test_derived_document_label_reports_at_ci_and_precommit(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], site: str
+) -> None:
+    repo = _derived_repo(tmp_path, pattern='"([^"\\n]{1,60})"', guide='Press "Gone".\n')
+    assert main(["--mode", "staged", "--repo", str(repo), "--call-site", site]) == 1
+    out = capsys.readouterr().out
+    assert "docs.derived-document-labels" in out
+    assert '"Gone" is quoted by this document' in out
+
+
+def test_derived_document_bad_params_exit_1(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo = _derived_repo(tmp_path, pattern="(", guide='Press "Gone".\n')
+    assert main(["--mode", "staged", "--repo", str(repo), "--call-site", "ci"]) == 1
+    err = capsys.readouterr().err
+    assert err.startswith("acf:")
+    assert "invalid label_pattern" in err
+
+
+def test_derived_document_missing_document_exit_1(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo = _derived_repo(tmp_path, pattern='"([^"\\n]{1,60})"', guide=None)
+    assert main(["--mode", "staged", "--repo", str(repo), "--call-site", "ci"]) == 1
+    err = capsys.readouterr().err
+    assert err.startswith("acf:")
+    assert "declared document docs/guide.md is not a file" in err
 
 
 def test_call_site_is_required(tmp_path: Path) -> None:

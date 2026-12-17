@@ -30,10 +30,11 @@ def test_no_llm_prompt_id_is_a_known_detector():
     assert not (set(KNOWN_DETECTORS) & LLM_PROMPT_IDS)
 
 
-def test_ratchet_runs_at_diff_sites_and_every_other_detector_at_tier1():
-    assert KNOWN_DETECTORS["fail_loud_ratchet"].call_sites == DIFF_CALL_SITES
+def test_diff_only_builtins_and_every_other_detector_at_tier1():
+    diff_only = {d for d, c in KNOWN_DETECTORS.items() if c.call_sites == DIFF_CALL_SITES}
+    assert diff_only == {"fail_loud_ratchet", "derived_document_labels"}
     for key, contract in KNOWN_DETECTORS.items():
-        if key != "fail_loud_ratchet":
+        if key not in diff_only:
             assert contract.call_sites == TIER1_CALL_SITES, key
 
 
@@ -62,6 +63,7 @@ from pathlib import Path as _Path
 import pytest as _pytest
 
 from acf.detectors.build_artifacts import BUILD_ARTIFACT_DETECTOR_ID
+from acf.detectors.derived_documents import DERIVED_DOCUMENTS_DETECTOR_ID
 from acf.detectors.facade_sinks import FACADE_SINK_DETECTOR_ID
 from acf.detectors.fail_loud_ratchet import FAIL_LOUD_RATCHET_DETECTOR_ID
 from acf.detectors.fsm_guard import FSM_GUARD_DETECTOR_ID
@@ -93,12 +95,20 @@ _TS_TRIGGERS = """export function f(): void {
 export const x: any = 1;
 """
 
-_GUARDS = {BUILD_ARTIFACT_DETECTOR_ID, FAIL_LOUD_RATCHET_DETECTOR_ID}
+_GUARDS = {
+    BUILD_ARTIFACT_DETECTOR_ID,
+    FAIL_LOUD_RATCHET_DETECTOR_ID,
+    DERIVED_DOCUMENTS_DETECTOR_ID,
+}
 _PARAMS = {
     FACADE_SINK_DETECTOR_ID: {"target_literal_re": "facade\\.yml"},
     FSM_GUARD_DETECTOR_ID: {"state_field": "state", "validator_name": "validate_transition"},
     BUILD_ARTIFACT_DETECTOR_ID: {"path_prefixes": ["dist/"]},
     FAIL_LOUD_RATCHET_DETECTOR_ID: {"baseline": "config/architecture/fail_loud_ratchet.json"},
+    DERIVED_DOCUMENTS_DETECTOR_ID: {
+        "label_pattern": '"([^"\\n]{1,60})"',
+        "documents": [{"path": "docs/guide.md", "describes": ["src/**/*.py"], "exclude": [], "ignore": []}],
+    },
 }
 
 
@@ -113,6 +123,8 @@ def _row(detector: str, sites: frozenset[str]) -> str:
         languages = "typescript"
     elif detector == BUILD_ARTIFACT_DETECTOR_ID:
         languages = "both"
+    elif detector == DERIVED_DOCUMENTS_DETECTOR_ID:
+        languages = "none"
     else:
         languages = "python"
     text = (
@@ -144,6 +156,8 @@ def _fixture_repo(tmp_path: _Path, sites: frozenset[str], *, with_ts: bool) -> t
     (repo / "config" / "architecture").mkdir(parents=True)
     (repo / "src").mkdir()
     (repo / "dist").mkdir()
+    (repo / "docs").mkdir()
+    (repo / "docs" / "guide.md").write_text('Press "Gone".\n', encoding="utf-8")
     detectors = [
         d
         for d, c in KNOWN_DETECTORS.items()
