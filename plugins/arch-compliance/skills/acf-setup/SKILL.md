@@ -18,6 +18,7 @@ Complete these steps in order. Create a todo per step and check each off.
 3. Detect languages
 4. Install runtime dependencies (Python package; TS detector `npm ci` when TypeScript detected)
 5. Copy or merge profile(s) into host `config/architecture/`
+5b. Declare documents that describe the code, or record none
 6. Align ARCHITECTURE.md (prompt if host already has one)
 6b. Write `config/architecture/review.yml` (ask the user for every value)
 6c. Wire `<host>/AGENTS.md` pointer (optional `<host>/CLAUDE.md` `@AGENTS.md`)
@@ -110,6 +111,10 @@ Prefer **one** `mandates.yml` and **one** `ARCHITECTURE.md`:
 2. **ARCHITECTURE.md** — merge body bullets under shared `##` anchors without duplicating headings; every mandate `arch_anchor` must remain a stripped whole line. Note the host is polyglot.
 
 If merge is ambiguous, show choices and confirm; never invent new mandate IDs. If the user refuses merge, copy sibling `*.mandates.yml.bak` files and remind them `config/architecture/mandates.yml` is the active registry.
+
+## Step 5b — Documents that describe the code
+
+Ask which documents, if any, describe the code to people and quote its on-screen words. None: record `derived documents: none declared` and go on. Otherwise follow `reference.md`, "Declaring documents that describe the code (Step 5b)".
 
 ## Step 6 — ARCHITECTURE.md path
 
