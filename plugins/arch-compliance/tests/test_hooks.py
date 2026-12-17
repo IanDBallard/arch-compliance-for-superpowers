@@ -286,6 +286,22 @@ def test_gate_registry_exemption_token_exempts(tmp_path: Path) -> None:
     assert "fail-loud.bare-except" not in proc.stdout
 
 
+def test_gate_exemption_token_on_another_line_does_not_exempt(tmp_path: Path) -> None:
+    """A form feed does not end a Python line, so it must not shift the token lookup."""
+    repo = _seed_host(tmp_path, enabled=True, mandates=True)
+    bad = repo / "bad.py"
+    bad.write_text(
+        "# a\x0cb\n"
+        "try:\n"
+        "    g()  # fail-loud.bare-except-ok: reason\n"
+        "except Exception:\n"
+        "    pass\n",
+        encoding="utf-8",
+    )
+    proc = _run(GATE, "--repo", str(repo), "--format", "text", str(bad), cwd=repo)
+    assert "fail-loud.bare-except" in proc.stdout
+
+
 def test_inject_fails_loud_when_doctrine_document_missing(tmp_path: Path) -> None:
     """Review Focus 3: enabled, registry present, doctrine document absent.
 

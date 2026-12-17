@@ -28,6 +28,7 @@ from acf.detectors.python_pack import scan_python_file
 from acf.detectors.typescript_bridge import scan_typescript_file
 from acf.diff import DiffMode, added_lines, changed_files
 from acf.enforcement import apply_registry, make_line_lookup
+from acf.engine import python_added_lines, source_lines, universal_newlines
 from acf.exceptions import AcfInputError, DetectorPackError, GitError, UnknownDetectorError
 from acf.finding import Finding, Severity
 from acf.repo import MANDATES_REL, RATCHET_BASELINE_REL, RepoTree, resolve_repo
@@ -160,8 +161,10 @@ def _scan_changed(
 
         lang = TIER1_SUFFIX_LANGUAGES.get(suffix)
         if lang == "python":
-            text = abs_path.read_text(encoding="utf-8")
-            file_lines[posix] = text.splitlines()
+            raw = abs_path.read_bytes().decode("utf-8")
+            text = universal_newlines(raw)
+            file_lines[posix] = source_lines(raw, python=True)
+            lines = python_added_lines(raw, lines)
             findings.extend(scan_python_file(text, posix, added_lines=lines))
             for mandate in facade_specs:
                 params = mandate.params or {}
@@ -196,8 +199,9 @@ def _scan_changed(
                 )
             )
         elif lang == "typescript":
-            text = abs_path.read_text(encoding="utf-8")
-            file_lines[posix] = text.splitlines()
+            raw = abs_path.read_bytes().decode("utf-8")
+            text = universal_newlines(raw)
+            file_lines[posix] = source_lines(raw, python=False)
             findings.extend(
                 f.model_copy(update={"path": posix})
                 for f in scan_typescript_file(abs_path, added_lines=lines)

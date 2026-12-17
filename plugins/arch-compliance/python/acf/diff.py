@@ -13,7 +13,7 @@ from acf.exceptions import GitError
 
 DiffMode = Literal["staged", "worktree"]
 
-_HUNK_RE = re.compile(r"^@@\s+-\d+(?:,\d+)?\s+\+(\d+)(?:,(\d+))?\s+@@")
+_HUNK_RE = re.compile(r"^@@\s+-\d+(?:,(\d+))?\s+\+(\d+)(?:,(\d+))?\s+@@")
 
 
 def run_git(
@@ -105,9 +105,12 @@ def changed_files(
     repo: Path, mode: DiffMode = "staged", base: str | None = None
 ) -> list[str]:
     """Return paths changed in the given scope (repo-relative, as git reports
-    them). ``base`` overrides ``mode`` and diffs merge-base(base, HEAD)..HEAD."""
-    out = _git(repo, "diff", *_diff_args(mode, base), "--name-only", "--diff-filter=ACMR")
-    return [line.strip() for line in out.splitlines() if line.strip()]
+    them). ``base`` overrides ``mode`` and diffs merge-base(base, HEAD)..HEAD.
+
+    ``-z``, because git otherwise quotes a path holding a non-ASCII or control
+    character, and the quoted spelling names no file."""
+    out = _git(repo, "diff", *_diff_args(mode, base), "--name-only", "-z", "--diff-filter=ACMR")
+    return [path for path in out.split("\0") if path]
 
 
 def added_lines(
@@ -116,34 +119,50 @@ def added_lines(
     mode: DiffMode = "staged",
     base: str | None = None,
 ) -> set[int]:
-    """Return 1-based line numbers added for ``path`` in the given scope."""
+    """Return 1-based line numbers added for ``path`` in the given scope.
+
+    These are git's line numbers, where only ``\\n`` ends a line; see
+    ``acf.engine.python_added_lines`` for Python's."""
     rel = Path(path).as_posix()
     out = _git(repo, "diff", *_diff_args(mode, base), "-U0", "--", rel)
     return _parse_added_lines(out)
 
 
 def _parse_added_lines(diff_text: str) -> set[int]:
+    """Added line numbers of a unified diff, read by the counts in each hunk header.
+
+    Inside a hunk the first character alone classifies a line, so content that looks
+    like a header (``+++``, ``---``, ``@@``) is content. Only ``\\n`` ends a line.
+    Raises ``GitError`` on a hunk that cannot be read. A combined diff (``@@@``) has
+    no such hunk and yields no lines.
+    """
     lines: set[int] = set()
-    new_line: int | None = None
-    for raw in diff_text.splitlines():
-        if raw.startswith("@@"):
-            m = _HUNK_RE.match(raw)
-            if not m:
-                new_line = None
-                continue
-            new_line = int(m.group(1))
-            continue
-        if new_line is None:
-            continue
-        if raw.startswith("+") and not raw.startswith("+++"):
-            lines.add(new_line)
-            new_line += 1
-        elif raw.startswith("-") and not raw.startswith("---"):
-            continue
-        elif raw.startswith("\\"):
-            continue
-        else:
-            # context line (rare with -U0) or other
-            if raw.startswith(" ") or not raw.startswith(("+", "-", "@")):
+    old_left = new_left = new_line = 0
+    for raw in diff_text.removesuffix("\n").split("\n"):
+        if old_left or new_left:
+            kind = raw[:1]
+            if kind == "+":
+                lines.add(new_line)
                 new_line += 1
+                new_left -= 1
+            elif kind == "-":
+                old_left -= 1
+            elif kind in (" ", ""):  # "" is a blank context line under diff.suppressBlankEmpty
+                new_line += 1
+                old_left -= 1
+                new_left -= 1
+            elif kind != "\\":
+                raise GitError(f"git diff: unexpected line in hunk: {raw!r}")
+            if old_left < 0 or new_left < 0:
+                raise GitError(f"git diff: hunk exceeds its header's line count at {raw!r}")
+        elif raw.startswith("@@ "):
+            m = _HUNK_RE.match(raw)
+            if m is None:
+                raise GitError(f"git diff: unreadable hunk header {raw!r}")
+            old_count, start, new_count = m.groups()
+            old_left = 1 if old_count is None else int(old_count)
+            new_left = 1 if new_count is None else int(new_count)
+            new_line = int(start)
+    if old_left or new_left:
+        raise GitError("git diff: output ends inside a hunk")
     return lines
