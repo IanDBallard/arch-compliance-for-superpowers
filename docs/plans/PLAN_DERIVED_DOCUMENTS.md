@@ -8,7 +8,7 @@
 
 **Tech Stack:** Python 3.11+, pydantic `Finding`, pytest.
 
-**Spec:** `docs/design/DERIVED_DOCUMENTS.md` (v3, cleared by the owner 2026-12-16, decision `docs/reviews/adr_runs/DERIVED_DOCUMENTS_v3_decision_2026-12-16.md`).
+**Spec:** `docs/design/DERIVED_DOCUMENTS.md` (v3, cleared by the owner 2026-12-16, decision `docs/reviews/adr_runs/DERIVED_DOCUMENTS_v3_decision_2026-12-16.md`; v4 adds `exclude` and un-escaping on the owner's ruling of 2026-12-16, built by Task 4).
 
 ## Global Constraints
 
@@ -122,3 +122,21 @@
 ---
 
 After merge, the host trial (spec §5) is Cayenne's own work: it adds the row for its help guide, the anchor heading and the tracking-document closing rule.
+
+### Task 4: Folder excludes and un-escaped labels (spec v4)
+
+**Files:**
+- Modify: `plugins/arch-compliance/python/acf/detectors/derived_documents.py`
+- Modify: `plugins/arch-compliance/tests/test_derived_documents.py`, `plugins/arch-compliance/tests/test_builtin_detectors.py`, `plugins/arch-compliance/tests/test_diff_cli.py` (every params fixture gains `exclude`)
+- Modify: `plugins/arch-compliance/skills/acf-setup/reference.md` (the row and Step 5b item 3), `README.md` (the guard's row names `params.documents` entries' fields if it lists them)
+
+**Interfaces:**
+- Consumes: `check_documents(repo_root, params)` from Task 1; `RepoTree.files(include, exclude)`.
+- Produces: each `documents` entry requires `exclude`, a list of strings that may be empty, in the `path_matches` dialect; `_Document` gains `exclude`.
+
+- [ ] **Step 1: Write the failing tests.** `_params` gains `"exclude": []` in its entry. New tests: `test_label_only_under_excluded_folder_fails` (`exclude: ["vendor/"]`, the label only in `src/vendor/x.py`, one finding); `test_escaped_apostrophe_passes` (document `Press "Time\\'s up".` written as file text with a backslash before the apostrophe; `src/a.py` holds `Time's up`; no finding); `test_escaped_backslash_and_quote` (`\\\\` becomes one backslash, `\\"` becomes `"`, by a label pattern with single-quote delimiters); `test_ignore_matches_unescaped_label`; bad-params cases: `exclude` missing, `exclude` not a list, `exclude` holding a non-string → `DetectorPackError`.
+- [ ] **Step 2: Run them to see them fail.** Run: `python -X utf8 -m pytest plugins/arch-compliance/tests/test_derived_documents.py -q`. Expected: the new tests fail.
+- [ ] **Step 3: Implement.** Read `exclude` with `_string_list`; pass it to `tree.files(doc.describes, doc.exclude)`. Un-escape in one left-to-right pass before trimming: `re.sub(r'\\([\\\\\'"])', r'\1', label)`. Update every other params fixture so the suite passes.
+- [ ] **Step 4: Setup prose.** In acf-setup `reference.md`, the row example gains `exclude: ["<dependency folder>/", "<build folder>/", ".git/"]` (names no host), and item 3 asks for the folders to leave out of the walk.
+- [ ] **Step 5: Verify.** `python -X utf8 -m pytest -q` (one known failure, `test_hooks.py::test_inject_prints_constraint_block`, fails on `origin/main` too); `ruff check` on the guard; the diff gate `--call-site ci --base origin/main` exits 0.
+- [ ] **Step 6: Commit.** Message `feat(detectors): per-document exclude and un-escaped labels (spec v4)`.
