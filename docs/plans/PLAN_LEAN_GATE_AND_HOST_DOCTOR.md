@@ -13,6 +13,8 @@
 
 **Architecture:** One new module, `acf.adr.history`, owns run-history selection (`prior_runs`) and the dispatch decision (`dispatch`). A third ledger model, `GateDecision`, sits beside `LedgerRow` and `LedgerAmendment` and reuses their append path. Unrun llm rows are made unrepresentable in the registry (recommended option, Decision A below). `acf-doctor` is a read-only console script that keeps two WARN checks. The skills call the new Python; the prose stops re-deriving selection rules.
 
+**Merged:** PR #88, squash `a3a87d0`, 2026-12-04; tagged `v0.4.0`. Built with Decision A = D6: Task 7-ALT shipped and Task 7 (C7) was not built (its steps stay unticked). Task 8 was superseded by owner-approved row changes (this repo's `soft.fail-loud` and the profiles' `soft.fail-loud` / `soft.react-boundaries` moved to `[audit]`; `no-shims.hasattr` gained `hook`), so its steps stay unticked. Recorded at post-merge housekeeping on 2026-12-17.
+
 **Tech Stack:** Python 3.11+, pydantic v2, pytest, PyYAML. The plugin package is `plugins/arch-compliance/python/acf`. Tests run with `python -X utf8 -m pytest plugins/arch-compliance/tests tests -q` from the repo root.
 
 **Repository rules that bind every task** (`AGENTS.md`, `config/architecture/ARCHITECTURE.md`):
@@ -93,7 +95,7 @@ Tests live in `plugins/arch-compliance/tests/`:
 - Modify: `plugins/arch-compliance/tests/test_adr_host.py:11`, `plugins/arch-compliance/tests/test_adr_host_acceptance.py:31`
 - Test: `plugins/arch-compliance/tests/test_adr_host.py`
 
-- [ ] **Step 1: Write the failing tests** (append to `test_adr_host.py`; change `VALID` at line 11)
+- [x] **Step 1: Write the failing tests** (append to `test_adr_host.py`; change `VALID` at line 11)
 
 ```python
 VALID = "runs_dir: reviews/runs\nledger_path: reviews/ledger.jsonl\nmax_full_runs: 2\n"
@@ -118,12 +120,12 @@ def test_max_full_runs_must_be_a_positive_int(tmp_path, value):
         load_host_config(host)
 ```
 
-- [ ] **Step 2: Run them and confirm they fail**
+- [x] **Step 2: Run them and confirm they fail**
 
 Run: `python -X utf8 -m pytest plugins/arch-compliance/tests/test_adr_host.py -q`
 Expected: FAIL. `extra="forbid"` rejects `max_full_runs`, and the missing-field test raises no remedy text.
 
-- [ ] **Step 3: Implement** (`host.py`)
+- [x] **Step 3: Implement** (`host.py`)
 
 ```python
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -150,12 +152,12 @@ class AdrHostConfig(BaseModel):
 
 Then add `max_full_runs: 2` to `config/architecture/adr.yml`, and the same line to the fixture at `test_adr_host_acceptance.py:31`.
 
-- [ ] **Step 4: Run the host tests and the self-host test**
+- [x] **Step 4: Run the host tests and the self-host test**
 
 Run: `python -X utf8 -m pytest plugins/arch-compliance/tests/test_adr_host.py plugins/arch-compliance/tests/test_adr_host_acceptance.py tests/test_self_host.py -q`
 Expected: PASS. If the parametrized invalid cases at `test_adr_host.py:43-45` fail for a new reason (the missing field), add `max_full_runs: 2` to each so they still test what they test.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add plugins/arch-compliance/python/acf/adr/host.py config/architecture/adr.yml plugins/arch-compliance/tests/test_adr_host.py plugins/arch-compliance/tests/test_adr_host_acceptance.py
@@ -171,7 +173,7 @@ git commit -m "feat(adr): declare max_full_runs in adr.yml"
 - Create: `plugins/arch-compliance/python/acf/adr/history.py`
 - Test: `plugins/arch-compliance/tests/test_adr_history.py`
 
-- [ ] **Step 1: Write the failing tests** (`test_adr_history.py`)
+- [x] **Step 1: Write the failing tests** (`test_adr_history.py`)
 
 ```python
 """Run history: one selector over runs_dir (spec D1)."""
@@ -264,12 +266,12 @@ def test_missing_runs_dir_is_an_empty_history(tmp_path):
     assert h.entries == [] and h.decisions == []
 ```
 
-- [ ] **Step 2: Run and confirm failure**
+- [x] **Step 2: Run and confirm failure**
 
 Run: `python -X utf8 -m pytest plugins/arch-compliance/tests/test_adr_history.py -q`
 Expected: FAIL with `ModuleNotFoundError: acf.adr.history`.
 
-- [ ] **Step 3: Add `decision_path`** (`run_detail.py`, after `run_detail_path`)
+- [x] **Step 3: Add `decision_path`** (`run_detail.py`, after `run_detail_path`)
 
 ```python
 def decision_path(
@@ -280,7 +282,7 @@ def decision_path(
     return Path(runs_dir) / f"{stem}_v{version}_decision_{date}.md"
 ```
 
-- [ ] **Step 4: Implement `history.py`**
+- [x] **Step 4: Implement `history.py`**
 
 ```python
 """A spec's run history and the gate's dispatch decision (spec D1).
@@ -390,12 +392,12 @@ def prior_runs(repo: Path, cfg: AdrHostConfig, spec_path: str) -> RunHistory:
     return RunHistory(entries, decisions)
 ```
 
-- [ ] **Step 5: Run the tests**
+- [x] **Step 5: Run the tests**
 
 Run: `python -X utf8 -m pytest plugins/arch-compliance/tests/test_adr_history.py -q`
 Expected: PASS.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add plugins/arch-compliance/python/acf/adr/history.py plugins/arch-compliance/python/acf/adr/run_detail.py plugins/arch-compliance/tests/test_adr_history.py
@@ -410,7 +412,7 @@ git commit -m "feat(adr): prior_runs, one selector of a spec's run history"
 - Modify: `plugins/arch-compliance/python/acf/adr/history.py`
 - Test: `plugins/arch-compliance/tests/test_adr_history.py`
 
-- [ ] **Step 1: Write the failing tests** (append)
+- [x] **Step 1: Write the failing tests** (append)
 
 ```python
 from acf.adr.history import dispatch
@@ -485,12 +487,12 @@ def test_legacy_records_do_not_count_toward_the_allowance(tmp_path):
     assert dispatch(_hist(tmp_path, files), _cfg(2)).action == "full_run"
 ```
 
-- [ ] **Step 2: Run and confirm failure**
+- [x] **Step 2: Run and confirm failure**
 
 Run: `python -X utf8 -m pytest plugins/arch-compliance/tests/test_adr_history.py -q`
 Expected: FAIL with `ImportError: cannot import name 'dispatch'`.
 
-- [ ] **Step 3: Implement** (append to `history.py`)
+- [x] **Step 3: Implement** (append to `history.py`)
 
 ```python
 DispatchAction = Literal["cleared", "ask_owner", "full_run"]
@@ -531,12 +533,12 @@ def dispatch(history: RunHistory, cfg: AdrHostConfig) -> DispatchResult:
     return DispatchResult("full_run", latest.filename, "under the allowance")
 ```
 
-- [ ] **Step 4: Run the tests**
+- [x] **Step 4: Run the tests**
 
 Run: `python -X utf8 -m pytest plugins/arch-compliance/tests/test_adr_history.py -q`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add plugins/arch-compliance/python/acf/adr/history.py plugins/arch-compliance/tests/test_adr_history.py
@@ -551,7 +553,7 @@ git commit -m "feat(adr): dispatch rule over the run history"
 - Modify: `plugins/arch-compliance/python/acf/adr/ledger.py` (after `LedgerAmendment`, before `_validate_iso_date`; and after `append_amendment`)
 - Test: `plugins/arch-compliance/tests/test_adr_decision.py`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 """GateDecision: the ledger record of a non-dispatch exit (spec D2)."""
@@ -600,12 +602,12 @@ def test_appends_after_the_preamble_and_beside_ledger_rows(tmp_path):
         assert obj.get("outcome") is None
 ```
 
-- [ ] **Step 2: Run and confirm failure**
+- [x] **Step 2: Run and confirm failure**
 
 Run: `python -X utf8 -m pytest plugins/arch-compliance/tests/test_adr_decision.py -q`
 Expected: FAIL with `ImportError: cannot import name 'GateDecision'`.
 
-- [ ] **Step 3: Implement** (`ledger.py`)
+- [x] **Step 3: Implement** (`ledger.py`)
 
 ```python
 class GateDecision(BaseModel):
@@ -645,12 +647,12 @@ def append_decision(decision: GateDecision, path: Path) -> None:
 
 Add `Literal` and `model_validator` to the module's imports if they are absent.
 
-- [ ] **Step 4: Run the decision and ledger tests**
+- [x] **Step 4: Run the decision and ledger tests**
 
 Run: `python -X utf8 -m pytest plugins/arch-compliance/tests/test_adr_decision.py plugins/arch-compliance/tests/test_adr_ledger.py -q`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add plugins/arch-compliance/python/acf/adr/ledger.py plugins/arch-compliance/tests/test_adr_decision.py
@@ -665,7 +667,7 @@ git commit -m "feat(adr): GateDecision ledger model"
 - Modify: `plugins/arch-compliance/python/acf/adr/gate.py:87-115, 167`
 - Test: `plugins/arch-compliance/tests/test_adr_gate.py`
 
-- [ ] **Step 1: Write the failing test** (append; reuses the file's `_claim`, `_refuter`, `_verdict` helpers)
+- [x] **Step 1: Write the failing test** (append; reuses the file's `_claim`, `_refuter`, `_verdict` helpers)
 
 ```python
 from acf.adr.gate import restated_citation_claims
@@ -684,12 +686,12 @@ def test_restated_citation_claims_is_empty_for_independent_evidence():
     assert restated_citation_claims(claims, payload) == []
 ```
 
-- [ ] **Step 2: Run and confirm failure**
+- [x] **Step 2: Run and confirm failure**
 
 Run: `python -X utf8 -m pytest plugins/arch-compliance/tests/test_adr_gate.py -q -k restated`
 Expected: FAIL with an ImportError.
 
-- [ ] **Step 3: Implement.**
+- [x] **Step 3: Implement.**
   - Rename `_is_uncorroborated_citation_copy` to `is_restated_citation` (keep the docstring) and update its one caller at line 167.
   - Add the function below after it.
 
@@ -705,12 +707,12 @@ def restated_citation_claims(claims: list[Claim], payload: ReviewerPayload) -> l
             if v.id in by_id and is_restated_citation(by_id[v.id], v)]
 ```
 
-- [ ] **Step 4: Run the gate tests**
+- [x] **Step 4: Run the gate tests**
 
 Run: `python -X utf8 -m pytest plugins/arch-compliance/tests/test_adr_gate.py -q`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add plugins/arch-compliance/python/acf/adr/gate.py plugins/arch-compliance/tests/test_adr_gate.py
@@ -725,7 +727,7 @@ git commit -m "feat(adr): expose restated_citation_claims for the step-6 re-disp
 - Modify: `plugins/arch-compliance/python/acf/adr/contract.py:347-352`, `gate.py:199-225, 294`, `rollup.py` (`format_rollup` header), `run_detail.py` (`render_run_detail` header)
 - Test: `test_adr_gate.py`, `test_adr_rollup.py`, `test_adr_run_detail.py`
 
-- [ ] **Step 1: Write the failing tests** (in `test_adr_gate.py`)
+- [x] **Step 1: Write the failing tests** (in `test_adr_gate.py`)
 
 ```python
 def test_load_bearing_refuted_mandate_claim_yields_one_reason():
@@ -753,12 +755,12 @@ In `test_adr_rollup.py` and `test_adr_run_detail.py`, add one test each. Build t
 - `format_rollup`: the third line;
 - `render_run_detail`: the line after `Outcome:`.
 
-- [ ] **Step 2: Run and confirm failure**
+- [x] **Step 2: Run and confirm failure**
 
 Run: `python -X utf8 -m pytest plugins/arch-compliance/tests/test_adr_gate.py plugins/arch-compliance/tests/test_adr_rollup.py plugins/arch-compliance/tests/test_adr_run_detail.py -q`
 Expected: FAIL. `summary` is unknown and C3 appears twice.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 `contract.py`:
 
@@ -791,12 +793,12 @@ class GateResult(_StrictModel):
 
 `rollup.py` (`format_rollup`): after the `Outcome:` line, insert `*( [result.summary] if result.summary else [] )`. Make the same insertion in `render_run_detail` after `Outcome: **…**`.
 
-- [ ] **Step 4: Run all `test_adr_*`**
+- [x] **Step 4: Run all `test_adr_*`**
 
 Run: `python -X utf8 -m pytest plugins/arch-compliance/tests -q -k adr`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add plugins/arch-compliance/python/acf/adr plugins/arch-compliance/tests
@@ -877,14 +879,14 @@ Expected: PASS.
 
 Run this instead of Task 7. Keep the profile moves (Task 8) either way.
 
-- [ ] Add `unrun_llm_rows(registry, sites) -> list[tuple[Mandate, str]]` and `unrun_llm_notice(row, site) -> str` to `registry.py`. The first returns `[(m, s) for s in sorted(sites) for m in registry.active(frozenset({s}), detection="llm")]`. The notice text is `f"{m.id}: llm row at {s} is not run by acf-check-diff; run acf-check-llm on the same diff"`.
-- [ ] Test in `test_registry.py`: one active llm row at `ci` yields one pair; an unenforced row yields none.
-- [ ] Call it in `cli_check_diff.main` before the refusal at `:94-100`, printing each notice to stderr. Test in `test_diff_cli.py`, using that file's `_write_mandates`:
+- [x] Add `unrun_llm_rows(registry, sites) -> list[tuple[Mandate, str]]` and `unrun_llm_notice(row, site) -> str` to `registry.py`. The first returns `[(m, s) for s in sorted(sites) for m in registry.active(frozenset({s}), detection="llm")]`. The notice text is `f"{m.id}: llm row at {s} is not run by acf-check-diff; run acf-check-llm on the same diff"`.
+- [x] Test in `test_registry.py`: one active llm row at `ci` yields one pair; an unenforced row yields none.
+- [x] Call it in `cli_check_diff.main` before the refusal at `:94-100`, printing each notice to stderr. Test in `test_diff_cli.py`, using that file's `_write_mandates`:
   - an llm row at `ci` beside the bare-except row prints the notice to stderr and does not change the exit code;
   - an llm-only registry prints the notice, then refuses (exit 1).
-- [ ] Add the ERROR check to `cli_doctor.py` (Task 10): `unrun_llm_rows(registry, DIFF_CALL_SITES)` is non-empty and no file under `WORKFLOWS_REL` contains `acf-check-llm`. Add a fixture-host test that fires it.
-- [ ] Add an AST test: walk `plugins/arch-compliance/python` for `Call` nodes whose func is an `Attribute` named `active` with a keyword `detection` equal to the constant `"llm"`. Assert the only enclosing function is `unrun_llm_rows`.
-- [ ] Add one sentence to `config/architecture/ARCHITECTURE.md:156-166` describing the notice.
+- [x] Add the ERROR check to `cli_doctor.py` (Task 10): `unrun_llm_rows(registry, DIFF_CALL_SITES)` is non-empty and no file under `WORKFLOWS_REL` contains `acf-check-llm`. Add a fixture-host test that fires it.
+- [x] Add an AST test: walk `plugins/arch-compliance/python` for `Call` nodes whose func is an `Attribute` named `active` with a keyword `detection` equal to the constant `"llm"`. Assert the only enclosing function is `unrun_llm_rows`.
+- [x] Add one sentence to `config/architecture/ARCHITECTURE.md:156-166` describing the notice.
 
 ---
 
@@ -925,7 +927,7 @@ git commit -m "feat(registry): refuse active llm rows at diff call sites; move p
 - Modify: `plugins/arch-compliance/python/acf/approval.py:127-143`
 - Test: `plugins/arch-compliance/tests/test_approval.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 from acf.approval import located_detector_files
@@ -942,11 +944,11 @@ def test_located_detector_files_maps_each_rel_path_once(tmp_path):
 
 Define (`test_approval.py` has no host-row helper today) `_host_row(id, detector)` returning a `Mandate` with `detection="ast"`, `call_sites=["ci"]` and `status="enforced"`.
 
-- [ ] **Step 2: Run and confirm failure** with `ImportError`.
+- [x] **Step 2: Run and confirm failure** with `ImportError`.
 
 Run: `python -X utf8 -m pytest plugins/arch-compliance/tests/test_approval.py -q`
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```python
 def located_detector_files(repo: Path, rows: list[Mandate]) -> dict[str, Path]:
@@ -979,19 +981,19 @@ def file_digests(repo: Path, rows: list[Mandate]) -> dict[str, str]:
     return digests
 ```
 
-- [ ] **Step 4: Run the approval tests**
+- [x] **Step 4: Run the approval tests**
 
 Run: `python -X utf8 -m pytest plugins/arch-compliance/tests/test_approval.py plugins/arch-compliance/tests/test_cli_approval_status.py -q`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add plugins/arch-compliance/python/acf/approval.py plugins/arch-compliance/tests/test_approval.py
 git commit -m "refactor(approval): extract located_detector_files"
 ```
 
-- [ ] **Step 6 (optional, Decision D):** route `registry.load_mandates` (`registry.py:185-197`) and `detectors/host.load_host_detector` (`detectors/host.py:78-95`) through a per-reference `locate_detector_file(tree, ref) -> Path | None`. Keep each caller's own exception class (`UnknownDetectorError`). Run `test_registry.py` and `test_host_detectors.py`, then commit.
+- [x] **Step 6 (optional, Decision D):** route `registry.load_mandates` (`registry.py:185-197`) and `detectors/host.load_host_detector` (`detectors/host.py:78-95`) through a per-reference `locate_detector_file(tree, ref) -> Path | None`. Keep each caller's own exception class (`UnknownDetectorError`). Run `test_registry.py` and `test_host_detectors.py`, then commit.
 
 ---
 
@@ -1004,7 +1006,7 @@ git commit -m "refactor(approval): extract located_detector_files"
 - Modify: `plugins/arch-compliance/tests/test_adr_code_portability.py` (extend its scan to `acf/cli_doctor.py`)
 - Test: `plugins/arch-compliance/tests/test_cli_doctor.py`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 """acf-doctor: host setup drift (spec D6)."""
@@ -1069,11 +1071,11 @@ def test_lint_wrapping_detector_with_a_hook_site_is_quiet(tmp_path, capsys):
 
 Also add, as one test parametrized over `python-service` and `react-app`: copy `plugins/arch-compliance/profiles/<profile>/mandates.yml` into a fixture host and assert `main` exits 0. This is the spec's "a fixture host set up from each profile exits 0".
 
-- [ ] **Step 2: Run and confirm failure** with `ModuleNotFoundError: acf.cli_doctor`.
+- [x] **Step 2: Run and confirm failure** with `ModuleNotFoundError: acf.cli_doctor`.
 
 Run: `python -X utf8 -m pytest plugins/arch-compliance/tests/test_cli_doctor.py -q`
 
-- [ ] **Step 3: Implement.** In `repo.py`, beside `REVIEW_REL`:
+- [x] **Step 3: Implement.** In `repo.py`, beside `REVIEW_REL`:
 
 ```python
 #: Host-relative directory of CI workflow files, read by acf-doctor.
@@ -1149,17 +1151,17 @@ def main(argv: list[str] | None = None) -> int:
 
 In `pyproject.toml` `[project.scripts]`, add `acf-doctor = "acf.cli_doctor:main"`. Add `cli_doctor.py` to `test_adr_code_portability.py`'s scanned module list.
 
-- [ ] **Step 4: Run the doctor tests**
+- [x] **Step 4: Run the doctor tests**
 
 Run: `python -X utf8 -m pip install -e . -q; python -X utf8 -m pytest plugins/arch-compliance/tests/test_cli_doctor.py plugins/arch-compliance/tests/test_adr_code_portability.py plugins/arch-compliance/tests/test_packaging.py -q`
 Expected: PASS.
 
-- [ ] **Step 5: Run it on this repository**
+- [x] **Step 5: Run it on this repository**
 
 Run: `acf-doctor --repo .`
 Expected: exit 0. If CI pins the action, the pin line matches `v0.4.0` only after Task 14, so run this again then.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add plugins/arch-compliance/python/acf/repo.py plugins/arch-compliance/python/acf/cli_doctor.py pyproject.toml plugins/arch-compliance/tests/test_cli_doctor.py plugins/arch-compliance/tests/test_adr_code_portability.py
@@ -1173,18 +1175,18 @@ git commit -m "feat: acf-doctor console script"
 **Files:**
 - Modify: `plugins/arch-compliance/python/acf/adr/__init__.py`, `plugins/arch-compliance/tests/test_adr_import_graph.py` (`EXPECTED_SURFACE`)
 
-- [ ] **Step 1: Write the failing test:** add `"GateDecision"`, `"append_decision"`, `"decision_path"`, `"dispatch"`, `"prior_runs"` and `"restated_citation_claims"` to `EXPECTED_SURFACE`.
+- [x] **Step 1: Write the failing test:** add `"GateDecision"`, `"append_decision"`, `"decision_path"`, `"dispatch"`, `"prior_runs"` and `"restated_citation_claims"` to `EXPECTED_SURFACE`.
 
-- [ ] **Step 2: Run and confirm failure**
+- [x] **Step 2: Run and confirm failure**
 
 Run: `python -X utf8 -m pytest plugins/arch-compliance/tests/test_adr_import_graph.py -q`
 Expected: FAIL on the `set(adr.__all__) == EXPECTED_SURFACE` assertion.
 
-- [ ] **Step 3: Implement:** import each name in `adr/__init__.py` from its module and add it to `__all__`, sorted as the list is.
+- [x] **Step 3: Implement:** import each name in `adr/__init__.py` from its module and add it to `__all__`, sorted as the list is.
 
-- [ ] **Step 4: Run the import-graph test.** Expected: PASS. It also confirms `acf.adr.history` imports no host module.
+- [x] **Step 4: Run the import-graph test.** Expected: PASS. It also confirms `acf.adr.history` imports no host module.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add plugins/arch-compliance/python/acf/adr/__init__.py plugins/arch-compliance/tests/test_adr_import_graph.py
@@ -1204,7 +1206,7 @@ Each skill edit gets a needle in `test_adr_skill_invariants.py` (or `test_adr_sk
 - `plugins/arch-compliance/skills/acf-setup/SKILL.md`, `plugins/arch-compliance/skills/acf-mandate/SKILL.md`
 - Tests: `plugins/arch-compliance/tests/test_adr_skill_invariants.py`, `test_adr_skill_prose.py`, `test_acf_mandate_skill.py`
 
-- [ ] **Step 1: Write the failing needles.**
+- [x] **Step 1: Write the failing needles.**
   - Gate SKILL.md contains `from acf.adr import dispatch, prior_runs`.
   - Its dispatch step appears after the `**2b.` heading and before `**2b-ii.` (assert index order).
   - It contains `restated_citation_claims(`, `append_decision(` and `decision_path(`.
@@ -1215,11 +1217,11 @@ Each skill edit gets a needle in `test_adr_skill_invariants.py` (or `test_adr_sk
   - acf-setup SKILL.md contains `6d` and `max_full_runs` and `acf-doctor`.
   - acf-mandate SKILL.md contains `acf-doctor`.
 
-- [ ] **Step 2: Run and confirm failure**
+- [x] **Step 2: Run and confirm failure**
 
 Run: `python -X utf8 -m pytest plugins/arch-compliance/tests/test_adr_skill_invariants.py plugins/arch-compliance/tests/test_adr_skill_prose.py plugins/arch-compliance/tests/test_acf_mandate_skill.py -q`
 
-- [ ] **Step 3: Edit the gate skill.**
+- [x] **Step 3: Edit the gate skill.**
 
 Insert a new step **2a-ii. Dispatch rule** between 2b and 2b-ii:
 
@@ -1275,18 +1277,18 @@ In `reference.md:40-48` failure modes, add three rows:
 - dispatch `ask_owner` (no dispatch, no `LedgerRow`; the answer writes a decision file and a `GateDecision`);
 - malformed decision file, `AcfInputError` (no dispatch, no row).
 
-- [ ] **Step 4: Edit the other skills.**
+- [x] **Step 4: Edit the other skills.**
   - `post-merge-housekeeping`: `dispatch_commit_sha` becomes `prior_runs(repo, cfg, spec_path).full_runs[-1].commit_sha` (`SKILL.md:350-354`, `reference.md:30-34`). When the latest entry is a `LegacyRecord`, report it and do not amend. Add a step after the merge checks: run `acf-doctor --repo .` and report its lines.
   - `responding-to-adversarial-review/SKILL.md:144-145`: "owes no record" becomes "owes no response record; the verification pass still writes its decision".
   - `acf-setup`: add step 6d to the checklist (`SKILL.md:14-28`) and the body after 6c. Mirror 6b's ask-every-value wording: ask for `runs_dir`, `ledger_path` and `max_full_runs`, print `2` as a suggestion and not a default, and write `config/architecture/adr.yml`. Add `adr.yml` to step 10's path list (`:323`). Add a last step before the summary: run `acf-doctor --repo .`.
   - `acf-mandate`: after a row change validates, run `acf-doctor --repo .`.
 
-- [ ] **Step 5: Run the skill tests**
+- [x] **Step 5: Run the skill tests**
 
 Run: `python -X utf8 -m pytest plugins/arch-compliance/tests -q -k "skill"`
 Expected: PASS.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add plugins/arch-compliance/skills plugins/arch-compliance/tests
@@ -1299,16 +1301,16 @@ git commit -m "docs(skills): gate dispatch rule, decision records, re-dispatch r
 
 **Files:** `config/architecture/ARCHITECTURE.md:266-270`, `AGENTS.md:15-25`, `README.md:121`
 
-- [ ] **Step 1: Edit `ARCHITECTURE.md`.** In `## Frozen ledger format`, replace "A verification pass writes no ledger record; the spec's header line is its record" with "A verification pass or owner decision writes a decision file and a `GateDecision` row; `LedgerRow` and `LedgerAmendment` do not change."
-- [ ] **Step 2: Edit `AGENTS.md`.**
+- [x] **Step 1: Edit `ARCHITECTURE.md`.** In `## Frozen ledger format`, replace "A verification pass writes no ledger record; the spec's header line is its record" with "A verification pass or owner decision writes a decision file and a `GateDecision` row; `LedgerRow` and `LedgerAmendment` do not change."
+- [x] **Step 2: Edit `AGENTS.md`.**
   - Lines 15-19: "Only a `CLEARED` or `CLEARED_WITH_ABSORPTIONS` full run, or a `verification_pass` or `owner_cleared` decision (the gate's dispatch `cleared`), proceeds to plan-writing."
   - Delete lines 22-25, the two-run rule, which `max_full_runs` now owns.
-- [ ] **Step 3: Edit `README.md:121`:** "(`runs_dir`, `ledger_path`, `max_full_runs`)".
-- [ ] **Step 4: Run the census recipe.** Expected: no hit outside `docs/`.
+- [x] **Step 3: Edit `README.md:121`:** "(`runs_dir`, `ledger_path`, `max_full_runs`)".
+- [x] **Step 4: Run the census recipe.** Expected: no hit outside `docs/`.
 
 Run: `git grep -n -i -e 'verification pass writes no' -e 'CLEARED_BY_VERIFICATION_PASS' -- config plugins AGENTS.md README.md`
 
-- [ ] **Step 5: Run the self-host and doctrine tests, then commit.**
+- [x] **Step 5: Run the self-host and doctrine tests, then commit.**
 
 Run: `python -X utf8 -m pytest tests plugins/arch-compliance/tests/test_review_doctrine.py -q`
 
@@ -1328,19 +1330,19 @@ git commit -m "docs: doctrine for decision records and the declared run limit"
 - `pyproject.toml:3`
 - `README.md` upgrade section
 
-- [ ] **Step 1: Bump the four versions** from `0.3.8` to `0.4.0`, as `## Release discipline` (`config/architecture/ARCHITECTURE.md:304-309`) requires.
-- [ ] **Step 2: Add the upgrade notes for hosts** to `README.md`'s upgrade or changelog section (create a `## Upgrading to 0.4.0` heading if none exists):
+- [x] **Step 1: Bump the four versions** from `0.3.8` to `0.4.0`, as `## Release discipline` (`config/architecture/ARCHITECTURE.md:304-309`) requires.
+- [x] **Step 2: Add the upgrade notes for hosts** to `README.md`'s upgrade or changelog section (create a `## Upgrading to 0.4.0` heading if none exists):
   1. Add `max_full_runs: <n>` to `config/architecture/adr.yml`. The gate, `post-merge-housekeeping` and `responding-to-adversarial-review` refuse until it is there (`/acf-setup` step 6d writes it).
   2. Any active `detection: llm` row declaring `ci` or `precommit` fails to load; change it to `call_sites: [audit]`. No judged row changes, because `acf-check-llm` ignores call sites. This applies only if Decision A = C7.
   3. A spec whose latest run file is in a hand layout gets one owner question the next time the gate runs on it, answered once as a decision file with `After record:`.
   4. Bump the check-diff action pin to `@v0.4.0`. `acf-doctor` warns while it differs.
   5. A verification pass now writes a decision file and a `GateDecision` ledger row.
-- [ ] **Step 3: Run the version-consistency test**
+- [x] **Step 3: Run the version-consistency test**
 
 Run: `python -X utf8 -m pytest plugins/arch-compliance/tests/test_antigravity_plugin.py plugins/arch-compliance/tests/test_packaging.py -q`
 Expected: PASS. It keeps `importlib.metadata.version("acf")` equal to the manifests, so `pip install -e .` again first.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add plugins/arch-compliance/.claude-plugin/plugin.json plugins/arch-compliance/.antigravity-plugin/plugin.json plugins/arch-compliance/.cursor-plugin/plugin.json pyproject.toml README.md
@@ -1353,13 +1355,13 @@ Tagging `v0.4.0` happens after merge, per `## Release discipline`.
 
 ### Task 15: Branch verification
 
-- [ ] Run `python -X utf8 -m pytest plugins/arch-compliance/tests tests -q`. Expected: all pass.
-- [ ] Run `acf-doctor --repo .`. Expected: exit 0, with no WARN once the workflow pin matches `v0.4.0`.
-- [ ] Run `git status --porcelain`. Expected: empty.
-- [ ] Run both gates. Expected: `No findings.` from both.
+- [x] Run `python -X utf8 -m pytest plugins/arch-compliance/tests tests -q`. Expected: all pass.
+- [x] Run `acf-doctor --repo .`. Expected: exit 0, with no WARN once the workflow pin matches `v0.4.0`.
+- [x] Run `git status --porcelain`. Expected: empty.
+- [x] Run both gates. Expected: `No findings.` from both.
   - `python -X utf8 -m acf.cli_check_diff --repo . --base origin/main --call-site precommit`
   - `python -X utf8 -m acf.cli_check_diff --repo . --base origin/main --call-site ci`
-- [ ] Re-run `python scripts/check_installed_skills.py <INSTALL_PATH>` after reinstalling the plugin from the clone. The changed skills must match before the next gate run.
+- [x] Re-run `python scripts/check_installed_skills.py <INSTALL_PATH>` after reinstalling the plugin from the clone. The changed skills must match before the next gate run.
 
 ---
 
