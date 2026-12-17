@@ -110,7 +110,7 @@
   - writing the row as spec §3.2's shape, with `languages: none`, `call_sites: [ci, precommit]`, `exemption_tokens: []` and `arch_anchor: "## Documents that describe the code"`;
   - adding that heading as a whole line to the host's ARCHITECTURE.md;
   - adding each document under a **tracking documents** bullet in the host's `## Post-merge` (creating the bullet, and the section, when absent), with spec §3.4's closing rule verbatim;
-  - running the snippet `python -X utf8 -c "from pathlib import Path; from acf.detectors import load_gate_registry; from acf.detectors.derived_documents import check_documents, DERIVED_DOCUMENTS_MANDATE_ID; reg = load_gate_registry(Path('.'), Path('config/architecture/mandates.yml')); [print(f.path, f.line, f.message) for f in check_documents(Path('.'), reg.by_id()[DERIVED_DOCUMENTS_MANDATE_ID].params)]"`;
+  - running the snippet `python -X utf8 -c "from pathlib import Path; from acf.detectors import load_gate_registry; from acf.detectors.derived_documents import check_documents, DERIVED_DOCUMENTS_MANDATE_ID; reg = load_gate_registry(Path('.'), Path('config/architecture/mandates.yml')); [print(f.path, f.line, f.message) for f in check_documents(Path('.'), reg.by_id[DERIVED_DOCUMENTS_MANDATE_ID].params)]"`;
   - writing `ignore` only with the user's answer.
 
 - [ ] **Step 2: Bump the version** to `0.7.0` in the four manifests.

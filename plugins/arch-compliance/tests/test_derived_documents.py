@@ -193,6 +193,24 @@ def test_root_document_does_not_remove_nested_namesake(tmp_path: Path) -> None:
     assert check_documents(repo, params) == []
 
 
+@pytest.mark.parametrize("path", ["./docs/guide.md", "docs//guide.md"])
+def test_non_canonical_document_path_raises(tmp_path: Path, path: str) -> None:
+    repo = _repo(
+        tmp_path, {"docs/guide.md": 'Press "Apply".', "docs/other.md": "Apply\n"}
+    )
+    params = _params(documents=[_doc(path, ["docs/*.md"])])
+    with pytest.raises(DetectorPackError, match="must be the repository key"):
+        check_documents(repo, params)
+
+
+def test_canonical_document_path_works(tmp_path: Path) -> None:
+    repo = _repo(
+        tmp_path, {"docs/guide.md": 'Press "Apply".', "docs/other.md": "Apply\n"}
+    )
+    params = _params(documents=[_doc("docs/guide.md", ["docs/*.md"])])
+    assert check_documents(repo, params) == []
+
+
 def test_missing_document_raises(tmp_path: Path) -> None:
     repo = _repo(tmp_path, {"src/a.py": "x = 1\n"})
     with pytest.raises(AcfInputError):
@@ -239,6 +257,9 @@ def test_undecodable_document_raises(tmp_path: Path) -> None:
         _params(documents=[{"path": "docs/guide.md", "ignore": []}]),
         _params(documents=[{"path": "docs/guide.md", "describes": ["src/**/*.py"]}]),
         _params(documents=[_doc(describes=[])]),
+        _params(documents=[_doc(ignore=[1])]),
+        _params(documents=["docs/guide.md"]),
+        _params(documents=[_doc(path="")]),
         _params(
             documents=[
                 {"path": "docs/guide.md", "describes": ["src/**/*.py"], "ignore": "x"}

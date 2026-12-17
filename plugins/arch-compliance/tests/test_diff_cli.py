@@ -317,7 +317,9 @@ def test_derived_document_bad_params_exit_1(
 ) -> None:
     repo = _derived_repo(tmp_path, pattern="(", guide='Press "Gone".\n')
     assert main(["--mode", "staged", "--repo", str(repo), "--call-site", "ci"]) == 1
-    assert capsys.readouterr().err.startswith("acf:")
+    err = capsys.readouterr().err
+    assert err.startswith("acf:")
+    assert "invalid label_pattern" in err
 
 
 def test_derived_document_missing_document_exit_1(
@@ -325,7 +327,9 @@ def test_derived_document_missing_document_exit_1(
 ) -> None:
     repo = _derived_repo(tmp_path, pattern='"([^"\\n]{1,60})"', guide=None)
     assert main(["--mode", "staged", "--repo", str(repo), "--call-site", "ci"]) == 1
-    assert capsys.readouterr().err.startswith("acf:")
+    err = capsys.readouterr().err
+    assert err.startswith("acf:")
+    assert "declared document docs/guide.md is not a file" in err
 
 
 def test_call_site_is_required(tmp_path: Path) -> None:

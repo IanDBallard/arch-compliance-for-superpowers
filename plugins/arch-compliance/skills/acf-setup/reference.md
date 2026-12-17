@@ -8,12 +8,12 @@ Some documents describe the host's code to people and quote its on-screen words:
 2. **Advise.** Say that where a document is itself code, having it import the labels the screens render makes a stale label impossible, and that is better than this check wherever it is practical. Continue with the check for the documents where it is not.
 3. **Record each document.** For each one, record its path and the globs of the code it describes. Ask for the source folders only: a glob that reaches build output finds a stale label there. Agree the label pattern from how the document quotes: one regular expression with exactly one capture group around the label, such as `'"([^"\n]{1,60})"'` for labels in double quotes.
 4. **Write the row, the anchor and the closing rule.**
-   - Add one row to `config/architecture/mandates.yml`, with every `params` field written and none defaulted:
+   - Ask the user for the row's severity, WARN or BLOCK; do not choose it for them. Add one row to `config/architecture/mandates.yml`, with every `params` field written and none defaulted:
 
      ```yaml
      - id: docs.derived-document-labels
        title: Documents that describe the code quote labels that still exist
-       severity: WARN            # the user's choice
+       severity: WARN            # ask the user: WARN or BLOCK
        detection: guard
        detector: derived_document_labels
        languages: none
@@ -30,12 +30,14 @@ Some documents describe the host's code to people and quote its on-screen words:
      ```
 
      With several documents, add one entry per document under the same row. A host has one such row.
+   - The host's CI pin of the ACF check-diff action (or plugin) must be at v0.7.0 or later, or CI fails on an unknown detector `derived_document_labels`.
    - Add `## Documents that describe the code` to the host's `ARCHITECTURE.md` as a whole line, since it is the row's `arch_anchor`, with a sentence or two under it saying which documents are declared.
-   - List each document under the **tracking documents** bullet in the host's `## Post-merge` section, creating the bullet, and the section, when they are absent. Give each document this closing rule:
+   - List each document under the **tracking documents** bullet in the host's `## Post-merge` section, creating the bullet, and the section, when they are absent. Give each document this closing rule; the steps it names (step 1, step 6) are the steps of `post-merge-housekeeping`, not of this setup:
 
      > When the merged pull request changed a file that the `docs.derived-document-labels` row says this document describes, and did not change the document, read that pull request's diff for user-facing controls or words it added; file any the document should mention and does not, through step 6. Find the range from step 1's merge record; when it cannot be found, ask.
 
      The rule names the row and does not repeat its globs, so the documents keep one home.
+   - Step 6 may settle on a different `ARCHITECTURE.md` than the one first named. Once it has, re-check there that the `## Documents that describe the code` heading is present as a whole line and that the `## Post-merge` tracking-documents entry exists.
 5. **Run it once.** From the host root:
 
    ```bash
@@ -43,6 +45,13 @@ Some documents describe the host's code to people and quote its on-screen words:
    ```
 
    Show the user every finding. Each is a stale label to fix in the document, or a label the code composes at run time, which belongs in that document's `ignore`. Write `ignore` only with the user's answer for each label, never to make the output empty. A missing document, a `describes` list that matches no file, or a file that is not UTF-8 stops the run with an error: fix the row, do not work around it.
+
+## Upgrading a host to 0.7.0
+
+1. **Upgrade local runtime dependencies:** update the installed `acf` Python package to `v0.7.0`.
+2. **Update every workflow, doc, and test pin:** search the host repository (`git grep "check-diff@"`) and bump every `IanDBallard/arch-compliance-for-superpowers/.github/actions/check-diff@v<old>` pin to `@v0.7.0`. A pin older than v0.7.0 fails CI on an unknown detector `derived_document_labels` once a row uses it.
+3. **Optionally declare documents that describe the code:** run Step 5b above. A host with no such documents changes nothing.
+4. **Verify:** run `acf-doctor --repo .` and `acf-check-diff --repo . --base origin/<default-branch> --call-site ci`.
 
 ## Upgrading a host to 0.6.0 (and 0.5.0)
 

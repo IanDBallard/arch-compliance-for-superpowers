@@ -28,11 +28,12 @@ def check_documents(repo_root: Path, params: Mapping[str, Any] | None) -> list[F
     """Findings for each label a declared document quotes that none of its described files contains."""
     pattern, documents = _read_params(params)
     tree = RepoTree(repo_root)
-    document_keys = {doc.path for doc in documents}
+    locations = {doc.path: _resolve_document(tree, doc.path) for doc in documents}
+    document_keys = set(locations)
     cache: dict[str, str] = {}
     findings: list[Finding] = []
     for doc in documents:
-        text = _read_document(tree, doc.path)
+        text = _decode(locations[doc.path], doc.path)
         described = [
             location
             for location in tree.files(doc.describes, [])
@@ -99,13 +100,18 @@ def _trim(label: str) -> str:
     return label
 
 
-def _read_document(tree: RepoTree, path: str) -> str:
+def _resolve_document(tree: RepoTree, path: str) -> Path:
     location = tree.file(path)
     if location is None:
         raise AcfInputError(
             f"{DERIVED_DOCUMENTS_DETECTOR_ID}: declared document {path} is not a file in the repository"
         )
-    return _decode(location, path)
+    key = tree.key(location)
+    if key != path:
+        raise DetectorPackError(
+            f'{DERIVED_DOCUMENTS_DETECTOR_ID}: documents[].path "{path}" must be the repository key "{key}"'
+        )
+    return location
 
 
 def _read_cached(tree: RepoTree, location: Path, cache: dict[str, str]) -> str:
