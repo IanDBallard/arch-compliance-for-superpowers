@@ -6,7 +6,7 @@ Some documents describe the host's code to people and quote its on-screen words:
 
 1. **Ask.** Which documents, if any, describe the code to people and quote its on-screen words? When there are none, write nothing, record `derived documents: none declared` in the summary, and go to Step 6.
 2. **Advise.** Say that where a document is itself code, having it import the labels the screens render makes a stale label impossible, and that is better than this check wherever it is practical. Continue with the check for the documents where it is not.
-3. **Record each document.** For each one, record its path and the globs of the code it describes. Ask for the source folders only: a glob that reaches build output finds a stale label there. Agree the label pattern from how the document quotes: one regular expression with exactly one capture group around the label, such as `'"([^"\n]{1,60})"'` for labels in double quotes.
+3. **Record each document.** For each one, record its path and the globs of the code it describes. Ask for the source folders only, and for the folders to leave out of the walk (dependencies, build output, `.git/`): a glob that reaches build output finds a stale label there. Agree the label pattern from how the document quotes: one regular expression with exactly one capture group around the label, such as `'"([^"\n]{1,60})"'` for labels in double quotes.
 4. **Write the row, the anchor and the closing rule.**
    - Ask the user for the row's severity, WARN or BLOCK; do not choose it for them. Add one row to `config/architecture/mandates.yml`, with every `params` field written and none defaulted:
 
@@ -26,6 +26,7 @@ Some documents describe the host's code to people and quote its on-screen words:
          documents:
            - path: <document path>
              describes: ["<source glob>", "<source glob>"]
+             exclude: ["<dependency folder>/", "<build folder>/", ".git/"]
              ignore: []
      ```
 

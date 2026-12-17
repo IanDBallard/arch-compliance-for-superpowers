@@ -15,12 +15,14 @@ from acf.repo import RepoTree
 DERIVED_DOCUMENTS_DETECTOR_ID = "derived_document_labels"
 DERIVED_DOCUMENTS_MANDATE_ID = "docs.derived-document-labels"
 _TRAILING_PUNCTUATION = ".,;:"
+_ESCAPE = re.compile(r"\\([\\'\"])")
 
 
 @dataclass(frozen=True)
 class _Document:
     path: str
     describes: list[str]
+    exclude: list[str]
     ignore: list[str]
 
 
@@ -36,7 +38,7 @@ def check_documents(repo_root: Path, params: Mapping[str, Any] | None) -> list[F
         text = _decode(locations[doc.path], doc.path)
         described = [
             location
-            for location in tree.files(doc.describes, [])
+            for location in tree.files(doc.describes, doc.exclude)
             if tree.key(location) not in document_keys
         ]
         if not described:
@@ -54,7 +56,7 @@ def _check_document(
 ) -> list[Finding]:
     first_line: dict[str, int] = {}
     for match in pattern.finditer(text):
-        label = _trim(match.group(1))
+        label = _trim(_unescape(match.group(1)))
         if label and label not in first_line:
             first_line[label] = text.count("\n", 0, match.start()) + 1
     findings: list[Finding] = []
@@ -91,6 +93,10 @@ def _finding(path: str, line: int, message: str) -> Finding:
         detector=DERIVED_DOCUMENTS_DETECTOR_ID,
         detection="guard",
     )
+
+
+def _unescape(label: str) -> str:
+    return _ESCAPE.sub(lambda match: match.group(1), label)
 
 
 def _trim(label: str) -> str:
@@ -167,7 +173,7 @@ def _read_document_entry(entry: Any, index: int) -> _Document:
     where = f"{DERIVED_DOCUMENTS_DETECTOR_ID}: documents[{index}]"
     if not isinstance(entry, Mapping):
         raise DetectorPackError(
-            f"{where} must be a mapping with path, describes and ignore"
+            f"{where} must be a mapping with path, describes, exclude and ignore"
         )
     path = entry.get("path")
     if not isinstance(path, str) or not path:
@@ -178,7 +184,10 @@ def _read_document_entry(entry: Any, index: int) -> _Document:
             f"{where} requires describes, a non-empty list of globs"
         )
     return _Document(
-        path=path, describes=describes, ignore=_string_list(entry, "ignore", where)
+        path=path,
+        describes=describes,
+        exclude=_string_list(entry, "exclude", where),
+        ignore=_string_list(entry, "ignore", where),
     )
 
 

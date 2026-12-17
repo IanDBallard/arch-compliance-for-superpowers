@@ -30,7 +30,12 @@ def _params(**over: Any) -> dict[str, Any]:
     params: dict[str, Any] = {
         "label_pattern": LABEL_PATTERN,
         "documents": [
-            {"path": "docs/guide.md", "describes": ["src/**/*.py"], "ignore": []}
+            {
+                "path": "docs/guide.md",
+                "describes": ["src/**/*.py"],
+                "exclude": [],
+                "ignore": [],
+            }
         ],
     }
     params.update(over)
@@ -41,10 +46,12 @@ def _doc(
     path: str = "docs/guide.md",
     describes: list[str] | None = None,
     ignore: list[str] | None = None,
+    exclude: Any = None,
 ) -> dict[str, Any]:
     return {
         "path": path,
         "describes": ["src/**/*.py"] if describes is None else describes,
+        "exclude": [] if exclude is None else exclude,
         "ignore": [] if ignore is None else ignore,
     }
 
@@ -253,16 +260,32 @@ def test_undecodable_document_raises(tmp_path: Path) -> None:
         _params(label_pattern='"[^"]+"'),
         _params(label_pattern='"(a)(b)"'),
         _params(documents=[]),
-        _params(documents=[{"describes": ["src/**/*.py"], "ignore": []}]),
-        _params(documents=[{"path": "docs/guide.md", "ignore": []}]),
-        _params(documents=[{"path": "docs/guide.md", "describes": ["src/**/*.py"]}]),
+        _params(documents=[{"describes": ["src/**/*.py"], "exclude": [], "ignore": []}]),
+        _params(documents=[{"path": "docs/guide.md", "exclude": [], "ignore": []}]),
+        _params(
+            documents=[
+                {"path": "docs/guide.md", "describes": ["src/**/*.py"], "exclude": []}
+            ]
+        ),
+        _params(
+            documents=[
+                {"path": "docs/guide.md", "describes": ["src/**/*.py"], "ignore": []}
+            ]
+        ),
+        _params(documents=[_doc(exclude="vendor/")]),
+        _params(documents=[_doc(exclude=[1])]),
         _params(documents=[_doc(describes=[])]),
         _params(documents=[_doc(ignore=[1])]),
         _params(documents=["docs/guide.md"]),
         _params(documents=[_doc(path="")]),
         _params(
             documents=[
-                {"path": "docs/guide.md", "describes": ["src/**/*.py"], "ignore": "x"}
+                {
+                    "path": "docs/guide.md",
+                    "describes": ["src/**/*.py"],
+                    "exclude": [],
+                    "ignore": "x",
+                }
             ]
         ),
     ],
@@ -271,3 +294,50 @@ def test_bad_params_raise(tmp_path: Path, params: Any) -> None:
     repo = _repo(tmp_path, {"docs/guide.md": 'Press "Apply".', "src/a.py": "Apply\n"})
     with pytest.raises(DetectorPackError):
         check_documents(repo, params)
+
+
+def test_label_only_under_excluded_folder_fails(tmp_path: Path) -> None:
+    repo = _repo(
+        tmp_path,
+        {
+            "docs/guide.md": 'Press "Apply".',
+            "src/vendor/x.py": 'X = "Apply"\n',
+            "src/a.py": "x = 1\n",
+        },
+    )
+    assert check_documents(repo, _params()) == []
+    findings = check_documents(repo, _params(documents=[_doc(exclude=["vendor/"])]))
+    assert len(findings) == 1
+
+
+def test_escaped_apostrophe_passes(tmp_path: Path) -> None:
+    repo = _repo(
+        tmp_path,
+        {"docs/guide.md": 'Press "Time\\\'s up".', "src/a.py": "x = \"Time's up\"\n"},
+    )
+    assert check_documents(repo, _params()) == []
+
+
+def test_escaped_backslash_and_quote(tmp_path: Path) -> None:
+    params = _params(label_pattern="'([^'\\n]+)'")
+    repo = _repo(
+        tmp_path,
+        {
+            "docs/guide.md": "Use 'a\\\\b' and 'c\\\"d'.",
+            "src/a.py": 'x = "a\\b c\"d"\n',
+        },
+    )
+    assert check_documents(repo, params) == []
+    repo2 = _repo(
+        tmp_path / "two",
+        {"docs/guide.md": "Use 'a\\\\b'.", "src/a.py": 'x = "a\\\\b"\n'},
+    )
+    assert len(check_documents(repo2, params)) == 1
+
+
+def test_ignore_matches_unescaped_label(tmp_path: Path) -> None:
+    repo = _repo(
+        tmp_path,
+        {"docs/guide.md": 'Press "Gone\\\'s".', "src/a.py": "x = 1\n"},
+    )
+    assert check_documents(repo, _params(documents=[_doc(ignore=["Gone's"])])) == []

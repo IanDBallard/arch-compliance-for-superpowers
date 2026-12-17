@@ -107,7 +107,7 @@ _PARAMS = {
     FAIL_LOUD_RATCHET_DETECTOR_ID: {"baseline": "config/architecture/fail_loud_ratchet.json"},
     DERIVED_DOCUMENTS_DETECTOR_ID: {
         "label_pattern": '"([^"\\n]{1,60})"',
-        "documents": [{"path": "docs/guide.md", "describes": ["src/**/*.py"], "ignore": []}],
+        "documents": [{"path": "docs/guide.md", "describes": ["src/**/*.py"], "exclude": [], "ignore": []}],
     },
 }
 

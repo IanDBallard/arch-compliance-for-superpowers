@@ -285,7 +285,7 @@ _DERIVED_ROW = """- id: docs.derived-document-labels
   arch_anchor: "# Fail loud"
   params:
     label_pattern: {pattern}
-    documents: [{{"path": "docs/guide.md", "describes": ["src/**/*.py"], "ignore": []}}]
+    documents: [{{"path": "docs/guide.md", "describes": ["src/**/*.py"], "exclude": [], "ignore": []}}]
 """
 
 
