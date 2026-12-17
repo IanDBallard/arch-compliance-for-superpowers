@@ -1,6 +1,7 @@
 # Derived Documents: a Built-in Guard, Asked for at Setup, Reconciled After Merge
 
-**Status:** v3, 2026-12-16. Approved by the owner 2026-12-16; revised for the adversarial review.
+**Status:** v3, 2026-12-16. Approved by the owner 2026-12-16; cleared by the owner 2026-12-16.
+**Adversarial review:** v3 — 2026-12-16, owner cleared after the v2 full run (BLOCKED), decision `DERIVED_DOCUMENTS_v3_decision_2026-12-16.md` (repo @ 582fb23)
 **Date:** 2026-12-16
 **Spec kinds:** `feature`
 **Repo:** `IanDBallard/arch-compliance-for-superpowers`, `main` at `1935f35` (release `0.6.0`),
