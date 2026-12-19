@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import ast
 import re
+from collections.abc import Iterable
 from pathlib import Path
 
 _ABSOLUTE_RE = re.compile(r"^([A-Za-z]:|/|\\\\)")
@@ -65,6 +66,36 @@ def parse_python(text: str) -> ast.Module | None:
         return ast.parse(text.removeprefix("﻿"))
     except SyntaxError:
         return None
+
+
+def source_lines(raw: str, *, python: bool) -> list[str]:
+    """Split untranslated source text as its scanner numbers lines.
+
+    ``str.splitlines`` also breaks at form feeds and Unicode separators, which number
+    no line here. Python ends a line at ``\\r\\n``, ``\\r`` or ``\\n``; the TypeScript
+    scanner, like git, at ``\\n`` alone.
+    """
+    return (universal_newlines(raw) if python else raw).split("\n")
+
+
+def universal_newlines(raw: str) -> str:
+    """``raw`` as a text-mode read returns it: each ``\\r\\n`` and lone ``\\r`` is ``\\n``."""
+    return raw.replace("\r\n", "\n").replace("\r", "\n")
+
+
+def python_added_lines(raw: str, git_lines: Iterable[int]) -> frozenset[int]:
+    """Python's line numbers for git's: Python also ends a line at a lone ``\\r``."""
+    added = frozenset(git_lines)
+    if "\r" not in raw.replace("\r\n", "\n"):
+        return added
+    mapped: set[int] = set()
+    first = 1
+    for number, line in enumerate(raw.split("\n"), 1):
+        after = first + 1 + line.removesuffix("\r").count("\r")
+        if number in added:
+            mapped.update(range(first, after))
+        first = after
+    return frozenset(mapped)
 
 
 def is_in_scope(line: int, added_lines: frozenset[int] | None) -> bool:

@@ -19,10 +19,6 @@ is false of specs that are doing their job:
 Each kind uses a signal that already exists — the filesystem, ``git check-ignore``,
 ``git rev-list`` — rather than asking spec authors to adopt a marking convention.
 Only ``unresolved`` is an error, and it is the one the controller hard-fails on.
-
-There is no shared git-invocation helper in this repo (``git_safety``,
-``freshness`` and the CI guards each run the specific command they need), so this
-module does the same rather than inventing a general runner no caller asked for.
 """
 from __future__ import annotations
 
@@ -31,6 +27,7 @@ import subprocess
 from pathlib import Path
 from typing import Iterable, Literal
 
+from acf.diff import run_git
 from acf.engine import looks_absolute
 from acf.exceptions import CitationHistoryUnavailableError
 from acf.repo import RepoTree
@@ -56,10 +53,7 @@ def _git(
     That is raised, never read as a negative answer: a failing ``ls-files`` is
     not "nothing is tracked", and a fatal ``check-ignore`` is not "not ignored".
     """
-    result = subprocess.run(
-        ["git", "-C", str(repo_root), *args],
-        capture_output=True, text=True, check=False,
-    )
+    result = run_git(repo_root, *args)
     if result.returncode not in answers:
         raise CitationHistoryUnavailableError(
             f"git {' '.join(args)} failed in {repo_root.as_posix()} "
@@ -92,7 +86,9 @@ def _existed_ever(path: str, repo_root: Path) -> bool:
 
 
 def _tracked_files(repo_root: Path) -> list[str]:
-    return _git(["ls-files"], repo_root).stdout.split()
+    # -z: git otherwise quotes a non-ASCII path, and a space does not end a path.
+    listing = _git(["ls-files", "-z"], repo_root).stdout
+    return [path for path in listing.split("\0") if path]
 
 
 def _resolve_by_suffix(path: str, repo_root: Path) -> str | None:

@@ -304,9 +304,8 @@ No row: no test enforces this yet.
 Every subprocess call in the package or the hooks that reads text declares
 `encoding="utf-8"`; every file read of prose declares its encoding. The scope is runtime
 code, which decodes a host's diffs, paths and scanner output; the plugin's tests run
-their subprocesses over this repository's own fixtures and are outside it. Two calls
-breach the rule today and are declared debt:
-`plugins/arch-compliance/python/acf/adr/citations.py:59-61` (`_git`) and
+their subprocesses over this repository's own fixtures and are outside it. One call
+breaches the rule today and is declared debt:
 `plugins/arch-compliance/python/acf/detectors/typescript_bridge.py:120-126` (the Node
 scanner). Recipe: `grep -rn "text=True" plugins/arch-compliance/python plugins/arch-compliance/hooks`.
 The fix and its test are spec `docs/design/PLUGIN_SELF_HOSTING_AND_DOCTRINE.md` §9,
@@ -352,10 +351,7 @@ the byte check and post-merge tag duty are process rules.
 Lifted: "When the same operation, constant set, or decision procedure … is needed by more
 than one module, it must have exactly one canonical implementation that every call site
 consumes" (HistoricMansions `GEMINI.md` §7, `hm:GEMINI.md:136`). Current breaches,
-recorded not hidden: two git runners, `plugins/arch-compliance/python/acf/diff.py:19`
-(`run_git`) and `plugins/arch-compliance/python/acf/adr/citations.py:51` (`_git`),
-consolidated in spec `docs/design/PLUGIN_SELF_HOSTING_AND_DOCTRINE.md` §9 follow-up 1;
-a skill snippet that by-eyes a package helper,
+recorded not hidden: a skill snippet that by-eyes a package helper,
 `plugins/arch-compliance/skills/acf-setup/SKILL.md:140` (by-eye anchor check instead of
 `acf.registry.missing_anchors`), tracked in spec
 `docs/design/PLUGIN_SELF_HOSTING_AND_DOCTRINE.md` §9 follow-up 4; and two path-glob
