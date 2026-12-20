@@ -133,3 +133,12 @@ def test_ratchet_refuses_absolute_outside(tmp_path: Path) -> None:
 def test_scan_tree_refuses_bad_root(tmp_path: Path, roots: list[str]) -> None:
     with pytest.raises(DetectorPackError, match="roots"):
         scan_tree(tmp_path, roots=roots)
+
+
+def test_fsm_guard_snippet_is_the_write_after_a_form_feed() -> None:
+    # Python numbers a form feed as whitespace, str.splitlines as a line break:
+    # the snippet must come from the line the AST reports.
+    src = "x = 1\f\ndef f(order):\n    order.status = 'paid'\n"
+    findings = scan_fsm_writes(src, "a.py", None, state_field="status", validator_name="check")
+    assert [f.line for f in findings] == [3]
+    assert "order.status = 'paid'" in findings[0].message

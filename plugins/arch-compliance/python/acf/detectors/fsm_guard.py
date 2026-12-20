@@ -7,7 +7,7 @@ from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
-from acf.engine import is_in_scope, parse_python, posix_path
+from acf.engine import is_in_scope, parse_python, posix_path, source_lines
 from acf.exceptions import DetectorPackError
 from acf.finding import Finding, Severity
 
@@ -48,7 +48,7 @@ def scan_fsm_writes(
         return []
 
     posix = posix_path(path)
-    lines = text.splitlines()
+    lines = source_lines(text, python=True)
     findings: list[Finding] = []
     for scope in _iter_function_scopes(tree):
         if _scope_calls_validator(scope, validator):

@@ -18,7 +18,7 @@ from typing import Annotated, Any
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, model_validator
 
-from acf.engine import parse_python, validate_hit_fields, validate_posix_rel_path
+from acf.engine import parse_python, source_lines, validate_hit_fields, validate_posix_rel_path
 from acf.exceptions import AcfInputError, DetectorPackError, UnknownDetectorError
 from acf.finding import Finding, Severity
 from acf.registry import (
@@ -238,7 +238,10 @@ def scan_host_guards(
                 file_lines[finding.path] = (
                     []
                     if candidate is None
-                    else candidate.read_text(encoding="utf-8", errors="replace").splitlines()
+                    else source_lines(
+                        candidate.read_bytes().decode("utf-8", errors="replace"),
+                        python=candidate.suffix.lower() == ".py",
+                    )
                 )
             except OSError as exc:
                 raise DetectorPackError(

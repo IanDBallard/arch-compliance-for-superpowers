@@ -29,6 +29,7 @@ if str(_PYTHON_ROOT) not in sys.path:
     sys.path.insert(0, str(_PYTHON_ROOT))
 
 from acf.repo import ARCH_REL, ENABLED_REL, MANDATES_REL, resolve_repo
+from acf.streams import use_utf8_streams
 
 # NOTE: third-party acf imports (pydantic, yaml) are deferred into main() so
 # this hook stays a true no-op (exit 0, no third-party imports) in repos
@@ -176,4 +177,5 @@ def _render_constraints(repo: Path, mandates: list) -> str:
 
 
 if __name__ == "__main__":
+    use_utf8_streams()
     sys.exit(main())

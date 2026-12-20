@@ -30,7 +30,6 @@ def scan_python_file(
     added_lines: frozenset[int] | None = None,
 ) -> list[Finding]:
     posix = posix_path(path)
-    lines = text.splitlines()
     tree = parse_python(text)
     if tree is None:
         return []
@@ -39,11 +38,11 @@ def scan_python_file(
 
     for node in ast.walk(tree):
         if isinstance(node, ast.ExceptHandler):
-            finding = _check_bare_except(node, lines, posix, added_lines)
+            finding = _check_bare_except(node, posix, added_lines)
             if finding is not None:
                 findings.append(finding)
         elif isinstance(node, ast.Call):
-            finding = _check_hasattr(node, lines, posix, added_lines)
+            finding = _check_hasattr(node, posix, added_lines)
             if finding is not None:
                 findings.append(finding)
 
@@ -53,7 +52,6 @@ def scan_python_file(
 
 def _check_bare_except(
     node: ast.ExceptHandler,
-    lines: list[str],
     path: str,
     added_lines: frozenset[int] | None,
 ) -> Finding | None:
@@ -83,7 +81,6 @@ def is_bare_or_exception(node: ast.ExceptHandler) -> bool:
 
 def _check_hasattr(
     node: ast.Call,
-    lines: list[str],
     path: str,
     added_lines: frozenset[int] | None,
 ) -> Finding | None:
