@@ -121,7 +121,7 @@ def scan_typescript_file(
             cmd,
             cwd=_PACK_ROOT,
             capture_output=True,
-            text=True,
+            encoding="utf-8",
             check=False,
         )
     except OSError as exc:

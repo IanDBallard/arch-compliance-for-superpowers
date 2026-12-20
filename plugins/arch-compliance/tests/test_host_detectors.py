@@ -308,11 +308,25 @@ def test_keyboard_interrupt_propagates(tmp_path, fresh_host_loader):
 
 
 def test_guard_adds_lines_of_flagged_file(tmp_path, fresh_host_loader):
-    (tmp_path / "notes.md").write_text("one\ntwo\n", encoding="utf-8")
+    (tmp_path / "notes.md").write_bytes(b"one\ntwo\n")
     body = "def scan(repo_root, changed_files, *, params):\n    return [HostHit(path='notes.md', line=2, message='m')]\n"
     found, lines = run_guard(tmp_path, body)
     assert len(found) == 1
-    assert lines == {"notes.md": ["one", "two"]}
+    assert lines == {"notes.md": ["one", "two", ""]}
+
+
+def test_guard_numbers_flagged_lines_as_the_file_language(tmp_path, fresh_host_loader):
+    # The exemption lookup reads these lines by number, so they must be numbered as the
+    # gate numbers the file: a form feed or U+2028 is no line break in either language.
+    (tmp_path / "a.py").write_bytes("a = 1\f\nb = '\u2028'\nc = 3\n".encode("utf-8"))
+    (tmp_path / "notes.md").write_bytes(b"one\x1ctwo\r\nthree\n")
+    body = (
+        "def scan(repo_root, changed_files, *, params):\n"
+        "    return [HostHit(path='a.py', line=3, message='m'), HostHit(path='notes.md', line=2, message='m')]\n"
+    )
+    _, lines = run_guard(tmp_path, body)
+    assert lines["a.py"][2] == "c = 3"
+    assert lines["notes.md"][1] == "three"
 
 
 def test_guard_keeps_entry_the_gate_holds(tmp_path, fresh_host_loader):
@@ -335,14 +349,14 @@ def test_guard_maps_missing_file_and_directory_to_empty(tmp_path, fresh_host_loa
 
 def test_guard_read_oserror_is_detector_pack_error(tmp_path, fresh_host_loader, monkeypatch):
     (tmp_path / "notes.md").write_text("x\n", encoding="utf-8")
-    original = Path.read_text
+    original = Path.read_bytes
 
-    def read_text(self, *a, **k):
+    def read_bytes(self, *a, **k):
         if self.name == "notes.md":
             raise PermissionError("denied")
         return original(self, *a, **k)
 
-    monkeypatch.setattr(Path, "read_text", read_text)
+    monkeypatch.setattr(Path, "read_bytes", read_bytes)
     body = "def scan(repo_root, changed_files, *, params):\n    return [HostHit(path='notes.md', line=1, message='m')]\n"
     with pytest.raises(DetectorPackError, match="notes.md"):
         run_guard(tmp_path, body)
@@ -398,15 +412,15 @@ def test_module_shared_by_ast_and_guard_rows_executes_once(tmp_path, fresh_host_
 
 
 def test_guard_flagging_one_file_twice_reads_it_once(tmp_path, fresh_host_loader, monkeypatch):  # Review Focus 5
-    (tmp_path / "notes.md").write_text("a\nb\n", encoding="utf-8")
+    (tmp_path / "notes.md").write_bytes(b"a\nb\n")
     reads = []
-    original = Path.read_text
+    original = Path.read_bytes
 
     def spy(self, *a, **k):
         reads.append(self.name)
         return original(self, *a, **k)
 
-    monkeypatch.setattr(Path, "read_text", spy)
+    monkeypatch.setattr(Path, "read_bytes", spy)
     body = (
         "def scan(repo_root, changed_files, *, params):\n"
         "    return [HostHit(path='notes.md', line=1, message='m'), HostHit(path='notes.md', line=2, message='n')]\n"
@@ -414,7 +428,7 @@ def test_guard_flagging_one_file_twice_reads_it_once(tmp_path, fresh_host_loader
     found, lines = run_guard(tmp_path, body)
     assert len(found) == 2
     assert reads.count("notes.md") == 1
-    assert lines["notes.md"] == ["a", "b"]
+    assert lines["notes.md"] == ["a", "b", ""]
 
 
 # ---------------------------------------------------------------- source-only, digest-checked loading (spec 4.4)

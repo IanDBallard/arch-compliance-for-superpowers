@@ -228,7 +228,7 @@ rule setting: every rule settings key is optional, an absent scalar (for example
 `exception_base`, `inventory`, `style_schema`, `classifier`) turns off the check that uses
 it, and an absent list (for example `surface_exclude`, `docs`, `bindings`) is empty.
 Source: phase 1c decision 4,
-`plugins/arch-compliance/python/acf/adr/host.py:19-33`. Row:
+`plugins/arch-compliance/python/acf/adr/host.py:19-36`. Row:
 `plugin.declared-never-defaulted`. `post-merge-housekeeping` gives three absent
 `## Post-merge` refinements a built-in meaning, recorded here: an absent plan record,
 where step 4 ticks completed steps; an absent filing rule, where steps 6 and 6.5 write
@@ -236,8 +236,8 @@ the item into the tracking target; and an absent closing rule, where step 5 upda
 status cells. Each is reported as
 `<rule>: not declared in ## Post-merge, portable rule applied`. Four defaults elsewhere in the package are outside
 this rule and recorded here: the fail-loud ratchet's baseline path when a row omits
-`params.baseline` (`plugins/arch-compliance/python/acf/repo.py:33-36`), `resolve_repo`
-falling back to the process directory (`plugins/arch-compliance/python/acf/repo.py:45-57`,
+`params.baseline` (`plugins/arch-compliance/python/acf/repo.py:39-42`), `resolve_repo`
+falling back to the process directory (`plugins/arch-compliance/python/acf/repo.py:54-66`,
 documented there as a fallback), the approval key, which is the folder when git reports
 the directory is not a repository (`acf.approval.repo_key`; `describe_approval` prints the
 scope), and the Tier-2 LLM judge's default provider and models
@@ -296,7 +296,7 @@ per line with a reason. A normative rule in this file ("every ACF exception subc
 `AcfError`") states a requirement, not a census; its row's test is the recipe. Source:
 the responding skill's sentence type T3, "Universally quantified claim | Recipe backing
 the quantifier, or delete the quantifier"
-(`plugins/arch-compliance/skills/responding-to-adversarial-review/SKILL.md:152`).
+(`plugins/arch-compliance/skills/responding-to-adversarial-review/SKILL.md:178`).
 No row: no test enforces this yet.
 
 ## Declared text decoding
@@ -304,12 +304,11 @@ No row: no test enforces this yet.
 Every subprocess call in the package or the hooks that reads text declares
 `encoding="utf-8"`; every file read of prose declares its encoding. The scope is runtime
 code, which decodes a host's diffs, paths and scanner output; the plugin's tests run
-their subprocesses over this repository's own fixtures and are outside it. One call
-breaches the rule today and is declared debt:
-`plugins/arch-compliance/python/acf/detectors/typescript_bridge.py:120-126` (the Node
-scanner). Recipe: `grep -rn "text=True" plugins/arch-compliance/python plugins/arch-compliance/hooks`.
-The fix and its test are spec `docs/design/PLUGIN_SELF_HOSTING_AND_DOCTRINE.md` §9,
-follow-up 1. No row: no test enforces this yet.
+their subprocesses over this repository's own fixtures and are outside it. The hooks
+also read and write their standard streams as UTF-8 (`acf.streams.use_utf8_streams`),
+because a harness sends and reads hook text as UTF-8 whatever the console code page is.
+Recipe: `grep -rn "text=True" plugins/arch-compliance/python plugins/arch-compliance/hooks`.
+No row: enforced by `plugins/arch-compliance/tests/test_declared_text_decoding.py`.
 
 ## Release discipline
 
@@ -338,7 +337,7 @@ gate or `post-merge-housekeeping` run, the installed copy of the two gate skills
 - **Cursor (local folder install):** `<INSTALL_PATH>` is `~/.cursor/plugins/local/arch-compliance`, the directory the probe at `docs/design/evidence/CURSOR_PACKAGED_PEER/probe.md` item 2 recorded. Before a gate or `post-merge-housekeeping` run, byte-check that directory with `scripts/check_installed_skills.py`. That is the rule already stated above: "Before a gate or `post-merge-housekeeping` run, the installed copy of the two gate skills, `post-merge-housekeeping` and `architecture-review` is byte-checked against the clone". On mismatch, replace that directory from the checkout's `plugins/arch-compliance` and restart the session. The script is skipped only when the session's plugin files are the checkout's `plugins/arch-compliance` itself. That is the self-comparison already stated above: "In the registered clone itself, skip `check_installed_skills.py` (self-comparison)". A copied install directory is not that skip.
 
 The check covers those four skill trees only: the Claude hooks run the installed copy's
-`hooks/` and `python/` (`plugins/arch-compliance/hooks/posttooluse_gate.py:22-26`), which
+`hooks/` and `python/` (`plugins/arch-compliance/hooks/posttooluse_gate.py:39-42`), which
 it does not compare. Source: phase 1d spec risk table (cache drift) and 1d plan Task 8
 step 1. Whoever merges a version bump tags its merge commit on `main` `v<version>`, once
 `main`'s CI run for that commit has passed, and pushes the tag; hosts pin the check-diff
@@ -352,7 +351,7 @@ Lifted: "When the same operation, constant set, or decision procedure … is nee
 than one module, it must have exactly one canonical implementation that every call site
 consumes" (HistoricMansions `GEMINI.md` §7, `hm:GEMINI.md:136`). Current breaches,
 recorded not hidden: a skill snippet that by-eyes a package helper,
-`plugins/arch-compliance/skills/acf-setup/SKILL.md:140` (by-eye anchor check instead of
+`plugins/arch-compliance/skills/acf-setup/SKILL.md:125` (by-eye anchor check instead of
 `acf.registry.missing_anchors`), tracked in spec
 `docs/design/PLUGIN_SELF_HOSTING_AND_DOCTRINE.md` §9 follow-up 4; and two path-glob
 dialects, `acf.repo.path_matches` (the review's target tree) and `fnmatch`

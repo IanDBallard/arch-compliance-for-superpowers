@@ -30,7 +30,7 @@ When a skill's default and a rule below conflict, the rule below wins.
     `config/architecture/ARCHITECTURE.md` in implementation and review subagent briefs.
   - Before claiming implementation or branch verification complete, confirm
     `git status --porcelain` is empty (eliminating working-tree vs diff line-shift/deletion
-    drift, `plugins/arch-compliance/skills/acf-setup/SKILL.md:279-280`) and run
+    drift, `plugins/arch-compliance/skills/acf-setup/SKILL.md:277`) and run
     `python -X utf8 -m acf.cli_check_diff --repo . --base origin/main --call-site precommit`
     and `python -X utf8 -m acf.cli_check_diff --repo . --base origin/main --call-site ci`
     (during in-progress edits, `--mode worktree` / `--mode staged` give early feedback
@@ -47,9 +47,10 @@ as spec §0 of `docs/design/PLUGIN_SELF_HOSTING_AND_DOCTRINE.md` states.
 ## Windows note
 
 Run the diff gate from the repository root with `python -X utf8`
-(`python -X utf8 -m acf.cli_check_diff --repo . --base origin/main --call-site ci`) until
-the TypeScript bridge declares its own encoding (spec §9, follow-up 1). `-X utf8` covers
-`acf-check-diff` and its Node TypeScript bridge across PowerShell, `cmd.exe`, and POSIX
-shells; hosts whose custom host detectors spawn child Python processes needing UTF-8 mode
-must set `PYTHONUTF8=1` in the shell environment. `--call-site {ci,precommit}` is required
+(`python -X utf8 -m acf.cli_check_diff --repo . --base origin/main --call-site ci`). The
+plugin's own subprocess calls and hooks declare UTF-8 themselves (`## Declared text
+decoding` in `config/architecture/ARCHITECTURE.md`); `-X utf8` covers the rest of
+`acf-check-diff`'s text across PowerShell, `cmd.exe`, and POSIX shells. Hosts whose custom
+host detectors spawn child Python processes needing UTF-8 mode must set `PYTHONUTF8=1` in
+the shell environment. `--call-site {ci,precommit}` is required
 and selects the rows that run, as CI's own invocation does.

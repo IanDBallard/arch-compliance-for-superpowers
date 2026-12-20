@@ -42,6 +42,7 @@ if str(_PYTHON_ROOT) not in sys.path:
     sys.path.insert(0, str(_PYTHON_ROOT))
 
 from acf.repo import ENABLED_REL, MANDATES_REL, RepoTree, resolve_repo
+from acf.streams import use_utf8_streams
 
 # NOTE: third-party acf imports (pydantic, yaml) are deferred into _gate/_scan_paths so
 # this hook stays a true no-op (exit 0, no third-party imports) in repos
@@ -398,4 +399,5 @@ def _format_findings(findings: list[Finding]) -> str:
 
 
 if __name__ == "__main__":
+    use_utf8_streams()
     sys.exit(main())
