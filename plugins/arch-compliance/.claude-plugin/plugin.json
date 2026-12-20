@@ -1,6 +1,6 @@
 {
   "name": "arch-compliance",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "Architecture Compliance Framework companion for Superpowers.",
   "author": {
     "name": "IanDBallard"
