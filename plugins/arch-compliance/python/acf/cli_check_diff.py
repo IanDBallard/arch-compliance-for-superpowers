@@ -155,7 +155,8 @@ def _scan_changed(
         abs_path = tree.file(rel)
         if abs_path is None:
             continue
-        lines = frozenset(added_lines(repo, rel, mode, base=base))
+        git_lines = added_lines(repo, rel, mode, base=base)
+        lines = None if git_lines is None else frozenset(git_lines)
         posix = path.as_posix()
         in_repo.append(posix)
 
@@ -164,7 +165,8 @@ def _scan_changed(
             raw = abs_path.read_bytes().decode("utf-8")
             text = universal_newlines(raw)
             file_lines[posix] = source_lines(raw, python=True)
-            lines = python_added_lines(raw, lines)
+            if lines is not None:
+                lines = python_added_lines(raw, lines)
             findings.extend(scan_python_file(text, posix, added_lines=lines))
             for mandate in facade_specs:
                 params = mandate.params or {}

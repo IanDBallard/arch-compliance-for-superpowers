@@ -93,6 +93,8 @@ def scan_typescript_file(
 ) -> list[Finding]:
     """Run the Node scanner and return Finding objects.
 
+    ``added_lines`` is scoped as ``acf.engine.is_in_scope`` states: None is the whole file.
+
     Raises DetectorPackError on non-zero exit or invalid JSON.
     """
     file_path = Path(path).resolve()
@@ -113,7 +115,7 @@ def scan_typescript_file(
         "--file",
         str(file_path),
     ]
-    if added_lines:
+    if added_lines is not None:
         cmd.extend(["--lines", ",".join(str(n) for n in sorted(added_lines))])
 
     try:

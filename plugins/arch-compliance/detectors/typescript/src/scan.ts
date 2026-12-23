@@ -8,6 +8,17 @@ import { findEmptyCatches } from "./rules/emptyCatch.js";
 import { findExplicitAny } from "./rules/explicitAny.js";
 import type { Finding } from "./rules/emptyCatch.js";
 
+/** The `--lines` value; an empty one is an empty set, which puts no line in scope. */
+function parseLines(raw: string | undefined): Set<number> {
+  if (raw === "") return new Set();
+  const entries = raw?.split(",") ?? [""];
+  if (!entries.every((s) => /^[1-9]\d*$/.test(s))) {
+    console.error(`--lines must be comma-separated line numbers, got ${JSON.stringify(raw)}`);
+    process.exit(2);
+  }
+  return new Set(entries.map(Number));
+}
+
 function parseArgs(argv: string[]): { file: string; lines: Set<number> | null } {
   let file: string | undefined;
   let lines: Set<number> | null = null;
@@ -17,15 +28,7 @@ function parseArgs(argv: string[]): { file: string; lines: Set<number> | null } 
     if (arg === "--file") {
       file = argv[++i];
     } else if (arg === "--lines") {
-      const raw = argv[++i] ?? "";
-      lines = new Set(
-        raw
-          .split(",")
-          .map((s) => s.trim())
-          .filter(Boolean)
-          .map((s) => Number(s))
-          .filter((n) => Number.isFinite(n) && n > 0),
-      );
+      lines = parseLines(argv[++i]);
     }
   }
 
@@ -41,8 +44,9 @@ function toPosix(p: string): string {
   return p.split(path.sep).join("/");
 }
 
+/** null is the whole file; an empty set is nothing, as in `acf.engine.is_in_scope`. */
 function inScope(line: number, lines: Set<number> | null): boolean {
-  if (!lines || lines.size === 0) return true;
+  if (lines === null) return true;
   return lines.has(line);
 }
 
@@ -153,6 +157,11 @@ function selfTest(): void {
   const scoped = scanFile(path.join(fixtures, "bad.tsx"), new Set([1]));
   if (scoped.length !== 0) {
     failures.push(`--lines filter: expected 0 findings, got ${JSON.stringify(scoped)}`);
+  }
+
+  const nothing = scanFile(path.join(fixtures, "bad.tsx"), new Set());
+  if (nothing.length !== 0) {
+    failures.push(`empty --lines: expected 0 findings, got ${JSON.stringify(nothing)}`);
   }
 
   const badSvelte = scanFile(path.join(fixtures, "bad.svelte"), null);

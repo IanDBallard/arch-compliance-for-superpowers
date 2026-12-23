@@ -118,8 +118,11 @@ def added_lines(
     path: str | Path,
     mode: DiffMode = "staged",
     base: str | None = None,
-) -> set[int]:
+) -> set[int] | None:
     """Return 1-based line numbers added for ``path`` in the given scope.
+
+    Empty when the change adds no line (it only deletes, or only changes the mode).
+    ``None`` when git shows no lines to tell by, so the whole file is in scope.
 
     These are git's line numbers, where only ``\\n`` ends a line; see
     ``acf.engine.python_added_lines`` for Python's."""
@@ -128,15 +131,17 @@ def added_lines(
     return _parse_added_lines(out)
 
 
-def _parse_added_lines(diff_text: str) -> set[int]:
+def _parse_added_lines(diff_text: str) -> set[int] | None:
     """Added line numbers of a unified diff, read by the counts in each hunk header.
 
     Inside a hunk the first character alone classifies a line, so content that looks
     like a header (``+++``, ``---``, ``@@``) is content. Only ``\\n`` ends a line.
-    Raises ``GitError`` on a hunk that cannot be read. A combined diff (``@@@``) has
-    no such hunk and yields no lines.
+    Raises ``GitError`` on a hunk that cannot be read. Output with no hunk is ``None``
+    (a binary or ``-diff`` file, a combined ``@@@`` diff, an external diff tool, no output
+    at all) unless its headers show that only the file mode changed.
     """
     lines: set[int] = set()
+    hunks = 0
     old_left = new_left = new_line = 0
     for raw in diff_text.removesuffix("\n").split("\n"):
         if old_left or new_left:
@@ -163,6 +168,15 @@ def _parse_added_lines(diff_text: str) -> set[int]:
             old_left = 1 if old_count is None else int(old_count)
             new_left = 1 if new_count is None else int(new_count)
             new_line = int(start)
+            hunks += 1
     if old_left or new_left:
         raise GitError("git diff: output ends inside a hunk")
-    return lines
+    return lines if hunks or _is_mode_change_only(diff_text) else None
+
+
+def _is_mode_change_only(diff_text: str) -> bool:
+    """True when the diff holds nothing but mode headers; a content change adds ``index``."""
+    headers = diff_text.splitlines()
+    return bool(headers) and all(
+        line.startswith(("diff --git ", "old mode ", "new mode ")) for line in headers
+    )

@@ -99,7 +99,10 @@ def python_added_lines(raw: str, git_lines: Iterable[int]) -> frozenset[int]:
 
 
 def is_in_scope(line: int, added_lines: frozenset[int] | None) -> bool:
-    """Diff-scope: empty/None means whole file; else only listed lines."""
-    if not added_lines:
+    """Diff-scope: None means whole file; else only listed lines, so empty means none.
+
+    A change that only deletes lines has an empty set: it touched no line still there.
+    """
+    if added_lines is None:
         return True
     return line in added_lines
