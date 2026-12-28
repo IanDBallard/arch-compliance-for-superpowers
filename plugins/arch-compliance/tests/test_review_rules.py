@@ -69,8 +69,31 @@ def test_hatch_resolves(tmp_path):
     (tmp_path / "p.md").write_text("x", encoding="utf-8")
     (row,) = check_auditors(_registry(_row(auditor="p.md")), tmp_path)
     assert row.prompt == (tmp_path / "p.md").resolve()
-    assert row.settings is None
+    assert row.settings == RuleSettings()
     assert row.undeclared == []
+    assert row.brief_settings is None
+
+
+def test_hatch_reads_the_shared_keys_and_briefs_params_as_given(tmp_path):
+    (tmp_path / "p.md").write_text("x", encoding="utf-8")
+    params = {"surface": ["src/**"], "surface_exclude": ["src/skip/**"], "docs": ["d.md"], "own_key": {"n": 1}}
+    (row,) = check_auditors(_registry(_row(auditor="p.md", params=params)), tmp_path)
+    assert row.settings.surface == ["src/**"]
+    assert row.settings.surface_exclude == ["src/skip/**"]
+    assert row.settings.docs == ["d.md"]
+    assert row.undeclared == []
+    assert row.brief_settings == params
+
+
+def test_hatch_wrong_type_names_mandate(tmp_path):
+    (tmp_path / "p.md").write_text("x", encoding="utf-8")
+    with pytest.raises(AcfInputError, match="'r1'"):
+        check_auditors(_registry(_row(auditor="p.md", params={"surface": "src/**"})), tmp_path)
+
+
+def test_rule_row_briefs_its_validated_settings(tmp_path):
+    (row,) = check_auditors(_registry(_row(params={"surface": ["src/**"]})), tmp_path)
+    assert row.brief_settings == {"surface": ["src/**"], "surface_exclude": [], "docs": []}
 
 
 def test_rule_row_has_no_prompt(tmp_path):

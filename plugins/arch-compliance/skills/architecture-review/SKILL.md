@@ -154,14 +154,10 @@ for group, group_members in groups.items():
             {
                 "id": row.mandate.id,
                 "title": row.mandate.title,
-                "settings": (
-                    row.settings.model_dump(exclude_none=True)
-                    if row.settings is not None
-                    else row.mandate.params
-                ),
+                "settings": row.brief_settings,
                 "surface": surfaces[row.mandate.id],
                 "doctrine_section": sections[row.mandate.id],
-                "docs": row.settings.docs if row.settings is not None else [],
+                "docs": row.settings.docs,
                 "candidates": candidates[row.mandate.id],
             }
             for row in group_members
@@ -178,7 +174,7 @@ Each agent receives exactly its `briefs[group]`:
 1. its group id (`group`), which the payload's `group` field must echo exactly;
 2. the rule prompt (`rules/<id>.md` under the skill's base directory, or the host's own prompt file for a `.md` auditor);
 3. `_contract.md`, the finding contract;
-4. its rows, each with id, title and settings (the validated settings for a rule, the raw `params` for a host prompt);
+4. its rows, each with id, title and settings (the validated settings for a rule, the raw `params` for a host prompt, whose `surface`, `surface_exclude` and `docs` are applied as a rule's are);
 5. each row's surface, doctrine section, `docs` and candidates;
 6. the instruction: *Read `config/architecture/ARCHITECTURE.md` in full, then every document it points to.*
 

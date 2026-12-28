@@ -9,6 +9,7 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
@@ -141,18 +142,28 @@ RULES: dict[str, type[RuleSettings]] = {
 @dataclass(frozen=True)
 class ReviewRow:
     mandate: Mandate
-    settings: RuleSettings | None
+    settings: RuleSettings
     prompt: Path | None
     undeclared: list[str]
 
+    @property
+    def brief_settings(self) -> dict[str, Any] | None:
+        """What the auditor's brief carries: a rule's validated settings, or a host prompt's ``params`` as given."""
+        if self.prompt is not None:
+            return self.mandate.params
+        return self.settings.model_dump(exclude_none=True)
 
-def _rule_row(mandate: Mandate, model: type[RuleSettings]) -> ReviewRow:
-    params = mandate.params or {}
+
+def _settings(mandate: Mandate, model: type[RuleSettings]) -> RuleSettings:
     try:
-        settings = model.model_validate(params)
+        return model.model_validate(mandate.params or {})
     except ValidationError as exc:
         raise AcfInputError(f"mandate {mandate.id!r}: {exc}") from exc
-    undeclared = sorted(set(params) - set(model.model_fields))
+
+
+def _rule_row(mandate: Mandate, model: type[RuleSettings]) -> ReviewRow:
+    settings = _settings(mandate, model)
+    undeclared = sorted(set(mandate.params or {}) - set(model.model_fields))
     if undeclared and mandate.detection not in {"ast", "guard"}:
         raise AcfInputError(
             f"mandate {mandate.id!r}: params keys {undeclared} are not settings of "
@@ -179,7 +190,9 @@ def check_auditors(
                 raise UnknownMandateError(
                     f"mandate {mandate.id!r}: auditor prompt file not found: {auditor!r}"
                 )
-            rows.append(ReviewRow(mandate=mandate, settings=None, prompt=prompt, undeclared=[]))
+            # A host prompt reads the shared keys; its other params are its own, so none is undeclared.
+            settings = _settings(mandate, RuleSettings)
+            rows.append(ReviewRow(mandate=mandate, settings=settings, prompt=prompt, undeclared=[]))
         else:
             raise UnknownMandateError(
                 f"mandate {mandate.id!r}: auditor {auditor!r} is neither a rule "

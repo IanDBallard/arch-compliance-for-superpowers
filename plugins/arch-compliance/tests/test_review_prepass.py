@@ -148,8 +148,26 @@ def test_hatch_row_uses_languages(tmp_path):
     tree, cfg, packs = _ctx(tmp_path)
     target = target_tree(tree, cfg, packs, paths=None, include_tests=False)
     row = _row(tmp_path, auditor="p.md", languages="typescript")
-    assert row.settings is None
     assert row_surface(tree, cfg, packs, row, target, include_tests=False, paths_given=False) == ["b.ts"]
+
+
+def test_hatch_row_reviews_its_declared_surface(tmp_path):
+    _write(tmp_path, "src/a.ts")
+    _write(tmp_path, "src/skip/b.ts")
+    _write(tmp_path, "other/c.ts")
+    (tmp_path / "p.md").write_text("x", encoding="utf-8")
+    tree, cfg, packs = _ctx(tmp_path)
+    target = target_tree(tree, cfg, packs, paths=None, include_tests=False)
+    row = _row(
+        tmp_path,
+        auditor="p.md",
+        languages="typescript",
+        params={"surface": ["src/**"], "surface_exclude": ["src/skip/**"]},
+    )
+    assert row_surface(tree, cfg, packs, row, target, include_tests=False, paths_given=False) == ["src/a.ts"]
+    nowhere = _row(tmp_path, auditor="p.md", languages="typescript", params={"surface": ["nowhere/**"]})
+    with pytest.raises(AcfInputError, match="'r1'"):
+        row_surface(tree, cfg, packs, nowhere, target, include_tests=False, paths_given=False)
 
 
 def test_empty_default_surface_names_mandate_languages_and_packs(tmp_path):
