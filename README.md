@@ -145,6 +145,11 @@ Plugin `hooks/hooks.json` registers:
 
 The other hooks are a true no-op (exit 0, no third-party imports) until `.acf/enabled` exists; the approval prompt is the exception and guards the per-user store in every repository. With the marker present, a missing `config/architecture/mandates.yml` or missing Python deps fail loud with an actionable message. Committing `.acf/` approves no host code; each person approves through `acf-approve`.
 
+### Upgrading a host to file lists for its own review prompts (v0.8.0)
+
+- A mandate row whose `auditor` is a repository prompt (`.md`) now reads `surface`, `surface_exclude` and `docs` from its `params`, as a built-in rule's row does. Without `surface` it still reviews every target file of its `languages`. The prompt receives all of `params` as given, as before.
+- A host prompt row that already carried one of those keys for its own use now has it applied, and a value of the wrong type is refused with the mandate id.
+
 ### Upgrading to first-class Svelte 5 support (v0.6.0)
 
 - New `svelte-app` starter profile (`profiles/svelte-app/`) with Svelte 5 rune/view boundary mandates (`soft.svelte-boundaries` / `llm_svelte_boundaries`), `.svelte-kit/` build-artifact protection, companion soft-smell rows (`soft.fail-loud`, `soft.no-shims`), and opt-in audit rows (`soft.single-owner`, `soft.state-machines`). `/acf-setup` auto-detects Svelte/SvelteKit from `package.json` or `.svelte` files.

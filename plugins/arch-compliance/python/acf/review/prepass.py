@@ -78,8 +78,8 @@ def row_surface(
     row as not in scope.
     """
     settings = row.settings
-    declared = settings.surface if settings is not None else None
-    surface_exclude = settings.surface_exclude if settings is not None else []
+    declared = settings.surface
+    surface_exclude = settings.surface_exclude
     if declared is not None:
         files = tree.files(declared, _excludes(cfg, include_tests, *surface_exclude))
         keys = sorted(tree.key(p) for p in files)

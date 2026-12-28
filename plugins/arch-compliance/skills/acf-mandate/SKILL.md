@@ -45,7 +45,7 @@ Root YAML type: **list** of mandate objects. Required fields:
 | `exemption_tokens` | list of strings | Inline exemption markers |
 | `status` | `enforced` \| `partial` \| `unenforced` | Enforcement maturity (`unenforced` never gates; `partial` still gates) |
 | `arch_anchor` | string | Must equal, after stripping, one whole line of ARCHITECTURE.md (usually a `##` heading); a fragment of a line does not match |
-| `auditor` | string \| omit | Optional; a rule id from `acf.review.rules.RULES`, or a repository prompt path ending in `.md`. An active row with `auditor` set joins `/architecture-review` whatever its `call_sites` |
+| `auditor` | string \| omit | Optional; a rule id from `acf.review.rules.RULES`, or a repository prompt path ending in `.md`. An active row with `auditor` set joins `/architecture-review` whatever its `call_sites`. Its `params` may name `surface` and `surface_exclude` (globs: the files the auditor reviews) and `docs`, for a rule and for a prompt path alike |
 
 Match the Pydantic model in `acf.registry.Mandate`. Unknown extra fields should be avoided.
 
